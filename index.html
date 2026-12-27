@@ -509,10 +509,10 @@ const NEWS=[
  ['Metals',[sym('XAUUSD · Gold','OANDA:XAUUSD'),sym('XAGUSD · Silver','OANDA:XAGUSD'),sym('XPTUSD · Platinum','OANDA:XPTUSD'),sym('XPDUSD · Palladium','OANDA:XPDUSD'),sym('Copper','OANDA:XCUUSD')]],
  ['Forex',[mkt('forex'),...['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','EURGBP','EURJPY','GBPJPY'].map(x=>sym(x.slice(0,3)+'/'+x.slice(3),'FX:'+x)),sym('USD/NGN','FX_IDC:USDNGN'),sym('GBP/NGN','FX_IDC:GBPNGN')]],
  ['Crypto',[mkt('crypto'),...[['BTC','Bitcoin'],['ETH','Ethereum'],['SOL','Solana'],['XRP','XRP'],['BNB','BNB'],['ADA','Cardano'],['TRX','TRON'],['AVAX','Avalanche'],['LINK','Chainlink'],['TON','Toncoin']].map(([c,n])=>sym(c+' · '+n,'BINANCE:'+c+'USDT'))]],
- ['Meme coins',{rss:'https://cointelegraph.com/rss/tag/memecoin',q:'meme coin'}],
+ ['Meme coins',{rss:['https://cointelegraph.com/rss','https://decrypt.co/feed','https://www.coindesk.com/arc/outboundfeeds/rss/','https://u.today/rss','https://beincrypto.com/feed/'],match:/meme|doge|shib|pepe|bonk|floki|dogwifhat|rug.?pull/i,backup:'BINANCE:DOGEUSDT',q:'meme coin'}],
  ['Stocks',[mkt('stock'),...['AAPL','MSFT','NVDA','TSLA','AMZN','GOOGL','META'].map(x=>sym(x,'NASDAQ:'+x)),sym('S&P 500','FOREXCOM:SPXUSD'),sym('FTSE 100','FOREXCOM:UKXGBP')]],
- ['AI',{rss:'https://techcrunch.com/category/artificial-intelligence/feed/',q:'artificial intelligence'}],
- ['World',{rss:'https://feeds.bbci.co.uk/news/world/rss.xml',q:'world news'}]];
+ ['AI',{rss:['https://techcrunch.com/category/artificial-intelligence/feed/','https://venturebeat.com/category/ai/feed/','https://www.theverge.com/rss/ai-artificial-intelligence/index.xml'],q:'artificial intelligence'}],
+ ['World',{rss:['https://feeds.bbci.co.uk/news/world/rss.xml','https://www.aljazeera.com/xml/rss/all.xml','https://www.theguardian.com/world/rss'],q:'world news'}]];
 let catIndex=0,shown='';const subIndex={},rssCache={};
 function drawFeed(dir,force){
   const[name,v]=NEWS[catIndex],box=$('newsList'),j=subIndex[name]||0,key=name+j;
@@ -524,8 +524,16 @@ function drawFeed(dir,force){
   const show=items=>box.replaceChildren(...items.map((x,i)=>{const c=el('article',{className:'card story'},el('h3',{textContent:String(x.title)}),el('p',{className:'mute',textContent:String(x.pubDate||'').slice(0,16)}),safeLink(x.link,'Read ↗'));c.style.animationDelay=Math.min(i,6)*.06+'s';return c}),more());
   const hit=rssCache[name];if(hit&&Date.now()-hit.at<18e5)return show(hit.items);
   box.replaceChildren(...[1,2,3].map(()=>el('div',{className:'skel'})));
-  fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(v.rss)).then(r=>r.json()).then(r=>{if(r.status!=='ok'||!list(r.items).length)throw 0;rssCache[name]={at:Date.now(),items:r.items};if(shown===key)show(r.items)})
-    .catch(()=>{if(shown===key){shown='';box.replaceChildren(el('p',{className:'mute',textContent:'This feed did not load.'}),more())}});
+  const one=u=>fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u)).then(r=>r.json()).then(r=>r.status==='ok'?list(r.items):[]).catch(()=>[]);
+  Promise.all(v.rss.map(one)).then(all=>{
+    const items=all.flat().filter(x=>x&&x.title&&(!v.match||v.match.test(x.title+' '+list(x.categories).join(' ')))).sort((a,b)=>String(b.pubDate).localeCompare(String(a.pubDate))).slice(0,15);
+    if(items.length)rssCache[name]={at:Date.now(),items};
+    if(shown!==key)return;
+    if(items.length)return show(items);
+    shown='';
+    if(v.backup){const c=el('div',{className:'card'});c.style.cssText='height:520px;padding:6px';box.replaceChildren(el('p',{className:'mute',textContent:'Showing Dogecoin stories while the other meme coin sources are unavailable.'}),c,more());
+      widget(c,'timeline',{colorTheme:'dark',isTransparent:true,displayMode:'regular',width:'100%',height:'100%',locale:'en',feedMode:'symbol',symbol:v.backup})}
+    else box.replaceChildren(el('p',{className:'mute',textContent:'This feed did not load.'}),more())});
 }
 function openCat(i,dir,sb){
   catIndex=i;const[name,v]=NEWS[i],bar=$('subTabs'),subs=Array.isArray(v);
