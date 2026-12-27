@@ -120,10 +120,19 @@ progress{height:8px}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
 </style>
 <style>/* scroll-lock */html,body,.app,.stage{overflow:hidden;overflow:clip}nav{bottom:calc(8px + env(safe-area-inset-bottom,0px))}</style>
+<style>/* tv-dark */.tradingview-widget-container iframe{color-scheme:light;background:transparent}</style>
+<style>/* v4 */.help{width:38px;height:38px;padding:0;border-radius:13px;flex:none;font:700 17px var(--head)}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:7px;padding:1px 7px;margin:3px 4px 0 0;background:var(--card2);color:var(--mute)}
+.tag.ok{color:var(--mint)}.tag.warn{color:var(--amber)}.tag.bad{background:var(--coral);color:#17060a}
+.filebox{display:block;border:1px dashed var(--line);border-radius:14px;padding:11px;margin-bottom:8px;font-size:13px;color:var(--mute)}
+.filebox input{display:block;width:100%;margin:6px 0 0;padding:6px}
+.viewer{position:absolute;inset:0;z-index:12;background:#030510f2;display:flex;flex-direction:column;gap:10px;padding:16px;animation:pop .35s var(--ease)}
+.viewer img{flex:1;min-height:0;object-fit:contain}
+.guide li{display:list-item;list-style:decimal;margin-left:20px}.guide ul li{list-style:disc}</style>
 </head><body>
 <div class="app" id="app">
 <header class="bar"><div class="logo"><img alt="Networth Nomads logo" src="icon-192.png" onerror="this.parentNode.textContent='NN'"></div>
-<div class="t"><h1>Networth Nomads</h1><small id="subtitle">Your dashboard</small></div></header>
+<div class="t"><h1>Networth Nomads</h1><small id="subtitle">Your dashboard</small></div><button class="help" id="help" type="button" aria-label="How to use">?</button></header>
 <div class="note" id="status" role="status">Connecting…</div>
 <div class="stage" id="stage">
 <main class="screen on" id="dash"><div id="myDash"></div></main>
@@ -163,8 +172,16 @@ progress{height:8px}
 <nav id="nav"><i></i></nav>
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" aria-label="Income entry"><div class="grip"></div><h2 id="formTitle" style="margin-top:0">Log income</h2>
-<form id="entryForm"><input id="amt" type="number" inputmode="decimal" min="0.01" max="100000000" step="0.01" placeholder="£0.00" required aria-label="Amount in pounds"><select id="cat" aria-label="Category"></select><input id="date" type="date" required aria-label="Date"><input id="memo" maxlength="80" placeholder="Short note (the group sees it)">
-<div class="row"><button class="main" id="save" style="flex:2">Add income</button><button type="button" id="cancel" style="flex:1">Cancel</button></div><div class="mute" id="formMsg" role="status"></div></form></section>
+<div class="seg" id="logSeg"><i></i><button data-v="man">Type it in</button><button data-v="imp">Import history</button></div>
+<div data-pane="man"><form id="entryForm"><input id="amt" type="number" inputmode="decimal" min="0.01" max="100000000" step="0.01" placeholder="£0.00" required aria-label="Amount in pounds"><select id="cat" aria-label="Category"></select><input id="date" type="date" required aria-label="Date"><input id="memo" maxlength="80" placeholder="Short note (the group sees it)">
+<label class="filebox" id="proofLabel">Proof (required): screenshot of the payment or trade. The group can see it.<input type="file" id="proof" accept="image/*"></label>
+<div class="row"><button class="main" id="save" style="flex:2">Add income</button><button type="button" id="cancel" style="flex:1">Cancel</button></div><div class="mute" id="formMsg" role="status"></div></form></div>
+<div data-pane="imp" hidden><form id="impForm">
+<label class="filebox">1. Trade history file: Exness CSV, or MT5 report (HTML)<input type="file" id="impFile" accept=".csv,.htm,.html,text/csv,text/html"></label>
+<div class="row"><select id="impCur" aria-label="Account currency" style="margin:0"><option>USD</option><option value="USC">USC (cent account)</option><option>GBP</option><option value="OTHER">Other</option></select><input id="impRate" type="number" step="any" min="0" inputmode="decimal" aria-label="Pounds per 1 unit" placeholder="£ per 1 unit" style="margin:0"></div>
+<p class="mute" id="impPreview" role="status">Choose a file to see a preview.</p>
+<label class="filebox">2. Proof (required): screenshot showing the account and its history. Cover passwords.<input type="file" id="impProof" accept="image/*"></label>
+<div class="row"><button class="main" id="impGo" style="flex:2" disabled>Import</button><button type="button" id="impCancel" style="flex:1">Cancel</button></div></form></div></section>
 <div class="onboard gone" id="onboard"><div class="logo"><img alt="" id="bigLogo"></div><h1 style="font:700 26px var(--head);margin:0">Join the Nomads</h1><p class="mute">Pick the name your friends will see.</p><form id="joinForm" class="row"><input id="name" maxlength="30" placeholder="Display name" required><button class="main">Enter</button></form><button id="skip" type="button" class="small">Look around first</button></div>
 <div class="onboard" id="auth"><div class="logo"><img alt="" src="icon-192.png"></div><h1 style="font:700 24px var(--head);margin:0">Networth Nomads</h1><p class="mute" id="authMsg" role="status">Loading…</p>
 <form id="authForm" class="row" hidden><input id="email" type="email" placeholder="Email" autocomplete="email" required style="flex-basis:100%"><input id="pass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" minlength="6" required style="flex-basis:100%"><button class="main" style="flex:1">Sign in</button><button type="button" id="signUp" style="flex:1">Create account</button><button type="button" id="reset" class="small" style="flex-basis:100%">Forgot password</button></form>
@@ -200,7 +217,12 @@ function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearT
 
 /* ---------- data ---------- */
 const me=()=>members[uid];
-const counted=m=>list(m&&m.entries).filter(e=>e&&Number.isFinite(e.amt)&&(practice()||e.date>=LAUNCH));
+const allOf=m=>list(m&&m.entries).filter(e=>e&&Number.isFinite(e.amt)&&(practice()||e.date>=LAUNCH));
+const counted=m=>allOf(m).filter(e=>!e.demo);
+const tags=e=>{const t=(c,x)=>el('span',{className:'tag '+c,textContent:x}),out=[];
+  if(e.demo)out.push(t('bad','DEMO · not counted'));
+  if(e.src==='import')out.push(t(e.acct==='real'?'ok':'warn',e.acct==='real'?'Imported · real account':e.demo?'Imported':'Imported · account type unchecked'));else out.push(t('','Typed in'));
+  if(!e.proof)out.push(t('warn','No proof'));return out};
 const filtered=m=>{const mo=$('fMonth').value,c=$('fCat').value;return counted(m).filter(e=>(!mo||String(e.date).startsWith(mo))&&(!c||e.cat===c))};
 const sum=a=>a.reduce((n,e)=>n+e.amt,0);
 const nameOf=m=>String(m&&m.name||'Nomad');
@@ -216,22 +238,26 @@ const fail=()=>toast('That did not save. Check your connection and access.');
 /* ---------- dashboards ---------- */
 function months(){const out=[],d=new Date(iso().slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()-5);for(let i=0;i<6;i++){out.push([d.toISOString().slice(0,7),d.toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})]);d.setUTCMonth(d.getUTCMonth()+1)}return out}
 function dashboard(box,id){
-  const m=members[id],mine=id===uid,es=counted(m).sort((a,b)=>String(b.date).localeCompare(String(a.date))),total=sum(es);
+  const m=members[id],mine=id===uid,shown=allOf(m).sort((a,b)=>String(b.date).localeCompare(String(a.date))),es=shown.filter(e=>!e.demo),total=sum(es);
   const thisMonth=sum(es.filter(e=>String(e.date).startsWith(iso().slice(0,7))));
   const ranked=Object.keys(members).map(i=>[i,sum(counted(members[i]))]).sort((a,b)=>b[1]-a[1]);
   const pos=ranked.findIndex(r=>r[0]===id),best=es.reduce((n,e)=>Math.max(n,e.amt),0);
   const tile=(v,l)=>el('div',{className:'tile'},el('b',{textContent:v}),el('span',{textContent:l}));
   const ms=months().map(([k,l])=>[l,sum(es.filter(e=>String(e.date).startsWith(k)))]),top=Math.max(1,...ms.map(x=>x[1]));
-  const cols=el('div',{className:'cols'},...ms.map(([l,v])=>{const bar=el('i',{title:money(v)});bar.style.height=(v/top*100)+'px';return el('div',{className:'col'},bar,el('span',{textContent:l}))}));
+  const cols=el('div',{className:'cols'},...ms.map(([l,v])=>{const bar=el('i',{title:money(v)});bar.style.height=Math.max(0,v/top*100)+'px';return el('div',{className:'col'},bar,el('span',{textContent:l}))}));
   const byCat={};for(const e of es)byCat[e.cat]=(byCat[e.cat]||0)+e.amt;
-  const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{const f=el('i');f.style.width=(v/total*100)+'%';return el('li',null,el('span',{className:'grow'},c,el('div',{className:'track'},f)),el('span',{className:'amt',textContent:money(v)}))});
-  const rows=es.slice(0,mine?100:8).map(e=>{
-    const li=el('li',null,el('span',{className:'grow'},el('div',{textContent:e.cat}),el('div',{className:'mute',textContent:[e.date,e.note].filter(Boolean).join(' · ')})),el('span',{className:'amt',textContent:'+'+money(e.amt)}));
-    if(mine){const ed=el('button',{className:'small',textContent:'Edit',disabled:!canWrite}),del=el('button',{className:'small',textContent:pending===e.id?'Confirm':'Delete',disabled:!canWrite});
-      ed.onclick=()=>openSheet(e);
-      del.onclick=()=>{if(pending!==e.id){pending=e.id;return render()}pending=null;mutate(x=>{x.entries=list(x.entries).filter(y=>y.id!==e.id);x.log=list(x.log).concat({t:Date.now(),type:'removed',amt:e.amt,cat:e.cat})}).then(()=>toast('Entry deleted')).catch(fail)};
-      li.append(el('span',{className:'row'},ed,del))}
-    return li});
+  const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{const f=el('i');f.style.width=(total>0?Math.max(0,Math.min(100,v/total*100)):0)+'%';return el('li',null,el('span',{className:'grow'},c,el('div',{className:'track'},f)),el('span',{className:'amt',textContent:money(v)}))});
+  const rows=shown.slice(0,200).map(e=>{
+    const info=el('span',{className:'grow'},el('div',{textContent:e.cat}),el('div',{className:'mute',textContent:[e.date,e.note].filter(Boolean).join(' · ')}),el('div',null,...tags(e)));
+    const li=el('li',null,info,el('span',{className:'amt '+(e.amt<0?'down':''),textContent:(e.amt<0?'':'+')+money(e.amt)}));
+    const acts=el('span',{className:'row'});
+    if(e.proof){const v=el('button',{className:'small',type:'button',textContent:'View proof'});v.onclick=()=>viewProof(id,e.proof);acts.append(v)}
+    if(mine){
+      if(e.src!=='import'){const ed=el('button',{className:'small',type:'button',textContent:'Edit',disabled:!canWrite});ed.onclick=()=>openSheet(e);acts.append(ed)}
+      const del=el('button',{className:'small',type:'button',textContent:pending===e.id?'Confirm':'Delete',disabled:!canWrite});
+      del.onclick=()=>{if(pending!==e.id){pending=e.id;return render()}pending=null;mutate(x=>{x.entries=list(x.entries).filter(y=>y.id!==e.id);x.log=list(x.log).concat({t:Date.now(),type:'removed',amt:e.amt,cat:e.cat})}).then(()=>{toast('Entry deleted');dropProof(e.proof)}).catch(fail)};
+      acts.append(del)}
+    li.append(acts);return li});
   box.className='stag';
   box.replaceChildren(
     el('div',{className:'hero'},el('div',{className:'k',textContent:mine?(m?'Hi '+nameOf(m)+', you have earned':'You have earned'):nameOf(m)+' has earned'}),el('div',{className:'big',textContent:money(total)}),el('div',{className:'k',textContent:practice()?'Practice total until 1 January':'Since 1 January 2027'})),
@@ -258,8 +284,8 @@ function render(){
   const rows=ids.filter(i=>!who||i===who).map(i=>({i,n:nameOf(members[i]),total:sum(filtered(members[i])),count:filtered(members[i]).length})).sort((a,b)=>b.total-a.total||a.n.localeCompare(b.n));
   const top=Math.max(1,...rows.map(r=>r.total));
   if(!rows.length)empty($('ranks'),ready?'No one has joined yet.':'Loading the board…');
-  else $('ranks').replaceChildren(...rows.map((r,n)=>{const f=el('i');f.style.width=(r.total/top*100)+'%';
-    const li=el('li',{className:'tap',tabIndex:0},el('span',{className:'rank',textContent:n+1}),avatar(r.i),el('span',{className:'grow'},el('div',{textContent:r.n+(r.i===uid?' (you)':'')}),el('div',{className:'track'},f)),el('span',{className:'amt',textContent:money(r.total)}));
+  else $('ranks').replaceChildren(...rows.map((r,n)=>{const f=el('i');f.style.width=Math.max(0,r.total/top*100)+'%';
+    const li=el('li',{className:'tap',tabIndex:0},el('span',{className:'rank',textContent:n+1}),avatar(r.i),el('span',{className:'grow'},el('div',{textContent:r.n+(r.i===uid?' (you)':'')}),allOf(members[r.i]).some(e=>e.demo)?el('span',{className:'tag bad',textContent:'DEMO account used'}):null,el('div',{className:'track'},f)),el('span',{className:'amt',textContent:money(r.total)}));
     li.onclick=()=>openPerson(r.i);li.onkeydown=e=>{if(e.key==='Enter')openPerson(r.i)};return li}));
   renderChart(rows);renderFeed();renderGoals();renderChat();
 }
@@ -307,16 +333,113 @@ $('chatForm').onsubmit=e=>{e.preventDefault();const text=$('chatText').value.tri
 
 /* ---------- entry sheet ---------- */
 function openSheet(e){if(!(me()&&me().name)){skipped=false;render();return}
-  editing=e?e.id:null;$('entryForm').reset();$('formMsg').textContent='';const d=$('date');d.max=iso();d.min=practice()?'2026-01-01':LAUNCH;
+  editing=e?e.id:null;$('entryForm').reset();$('impForm').reset();resetImport();$('logSeg').hidden=!!e;$('logSeg').querySelector('button').click();$('proofLabel').firstChild.textContent=e&&e.proof?'Proof: add a new screenshot only if you change the amount or date.':'Proof (required): screenshot of the payment or trade. The group can see it.';$('formMsg').textContent='';const d=$('date');d.max=iso();d.min=practice()?'2026-01-01':LAUNCH;
   d.value=e?e.date:iso();if(e){$('amt').value=(e.amt/100).toFixed(2);$('cat').value=e.cat;$('memo').value=e.note||''}
   $('formTitle').textContent=e?'Edit entry':'Log income';$('save').textContent=e?'Save changes':'Add income';$('app').classList.add('open')}
 const closeSheet=()=>{$('app').classList.remove('open');document.activeElement?.blur()};
 $('fab').onclick=()=>openSheet();$('cancel').onclick=$('scrim').onclick=closeSheet;
-$('entryForm').onsubmit=ev=>{ev.preventDefault();const amt=Math.round(parseFloat($('amt').value)*100),date=$('date').value,cat=$('cat').value,note=$('memo').value.trim(),id=editing;
+$('entryForm').onsubmit=async ev=>{ev.preventDefault();const amt=Math.round(parseFloat($('amt').value)*100),date=$('date').value,cat=$('cat').value,note=$('memo').value.trim(),id=editing,file=$('proof').files[0];
   if(!(amt>0)||!date||date>iso()||(!practice()&&date<LAUNCH)){$('formMsg').textContent='Enter an amount above £0 and a date up to today.';return}
-  $('save').disabled=true;
-  mutate(m=>{m.entries=list(m.entries);const old=m.entries.find(x=>x.id===id);if(old)Object.assign(old,{amt,date,cat,note});else m.entries.push({id:uidNew(),amt,date,cat,note});m.log=list(m.log).concat({t:Date.now(),type:old?'updated':'added',amt,cat})})
-  .then(()=>{closeSheet();toast(id?'Changes saved':money(amt)+' added')}).catch(()=>{$('formMsg').textContent='That did not save. Try again.'}).finally(()=>$('save').disabled=false)};
+  const old=id?list(me()&&me().entries).find(x=>x.id===id):null,keep=old&&old.proof&&old.amt===amt&&old.date===date;
+  if(!file&&!keep){$('formMsg').textContent='Add a proof screenshot first.';return}
+  $('save').disabled=true;$('formMsg').textContent='Uploading…';
+  try{const proof=file?await saveProof(file):old.proof;
+    await mutate(m=>{m.entries=list(m.entries);const x=m.entries.find(y=>y.id===id);if(x)Object.assign(x,{amt,date,cat,note,proof});else m.entries.push({id:uidNew(),amt,date,cat,note,proof});m.log=list(m.log).concat({t:Date.now(),type:x?'updated':'added',amt,cat})});
+    if(old&&old.proof!==proof)dropProof(old.proof);closeSheet();toast(id?'Changes saved':money(amt)+' added')}
+  catch(e){$('formMsg').textContent=e&&e.message==='image'?'That image could not be read. Use a screenshot.':'That did not save. Check your internet and the database rules.'}
+  $('save').disabled=false};
+
+/* ---------- proof screenshots ---------- */
+const proofRef=(owner,pid)=>window.nnfs.doc('proofs/'+owner+'/items/'+pid);
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('image'));i.src=url});
+    for(const[max,q]of[[1200,.7],[1000,.6],[800,.5],[600,.45]]){const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',q);if(d.length<400000)return d}
+    throw new Error('image')}finally{URL.revokeObjectURL(url)}}
+async function saveProof(file){const data=await shrink(file),pid=uidNew();await proofRef(uid,pid).set({data,t:Date.now()});return pid}
+function dropProof(pid){if(!pid||list(me()&&me().entries).some(e=>e.proof===pid))return;proofRef(uid,pid).delete().catch(()=>{})}
+async function viewProof(owner,pid){
+  try{const d=await proofRef(owner,pid).get(),src=d.exists&&d.data().data;if(!/^data:image\/jpeg;base64,/.test(src||''))return toast('That proof is missing.');
+    const close=el('button',{type:'button',textContent:'Close'}),v=el('div',{className:'viewer'},el('img',{src,alt:'Proof screenshot'}),close);close.onclick=()=>v.remove();$('app').append(v)}
+  catch(e){toast('Could not load the proof.')}}
+
+/* ---------- history import ---------- */
+let parsed=null;
+function resetImport(){parsed=null;$('impPreview').textContent='Choose a file to see a preview.';$('impGo').disabled=true}
+function csvRows(text){const first=text.split(/\r?\n/)[0],d=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0],rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;else if(c===d){row.push(cell.trim());cell=''}else if(c==='\n'){row.push(cell.trim());rows.push(row);row=[];cell=''}else if(c!=='\r')cell+=c}
+  if(cell||row.length){row.push(cell.trim());rows.push(row)}return rows}
+function parseHistory(text,filename){
+  if(text.startsWith('%PDF'))throw new Error('PDF reports cannot be read. Use the Exness CSV, or an HTML report from MT5 on a computer.');
+  const html=/<(html|table)[\s>]/i.test(text);let rows,account='';
+  if(html){const doc=new DOMParser().parseFromString(text,'text/html');
+    rows=[...doc.querySelectorAll('tr')].map(tr=>[...tr.children].filter(c=>!c.classList.contains('hidden')).map(c=>c.textContent.trim()));
+    const r=rows.find(r=>/^account/i.test(r[0]||''));account=r?r.join(' '):''}
+  else rows=csvRows(text.replace(/^\uFEFF/,''));
+  const h=rows.findIndex(r=>r.some(c=>/^profit(_[a-z]+)?$/i.test(c))&&r.some(c=>/^(ticket|position|order|deal)/i.test(c)));
+  if(h<0)throw new Error('No trade table found in that file. Export the closed trade history and try again.');
+  const head=rows[h],at=re=>head.findIndex(c=>re.test(c));
+  const iId=at(/^(ticket|position|order|deal)/i),iP=at(/^profit/i),iC=at(/^commission/i),iS=at(/^swap/i),iType=at(/^type/i),iSym=at(/^symbol/i);
+  let iT=at(/clos.*time/i);if(iT<0)head.forEach((c,i)=>{if(/time/i.test(c))iT=i});
+  if(iT<0)throw new Error('No closing time column found in that file.');
+  const num=v=>{const n=parseFloat(String(v||'0').replace(/[\s,]/g,''));return Number.isFinite(n)?n:0};
+  const trades=[],seen=new Set();
+  for(const r of rows.slice(h+1)){
+    const id=String(r[iId]||''),d=String(r[iT]||'').match(/(\d{4})[.\-\/](\d\d)[.\-\/](\d\d)/);
+    if(!/^\d+$/.test(id)||!d){if(html&&trades.length)break;continue}
+    if(iType>=0&&/balance|credit|deposit|withdraw/i.test(r[iType]))continue;
+    if(iSym>=0&&!r[iSym])continue;
+    if(seen.has(id))continue;seen.add(id);
+    trades.push({id,date:d[1]+'-'+d[2]+'-'+d[3],value:num(r[iP])+(iC>=0?num(r[iC]):0)+(iS>=0?num(r[iS]):0)})}
+  if(!trades.length)throw new Error('No closed trades found in that file.');
+  const cur=((head[iP].match(/_([a-z]{3})$/i)||account.match(/\(([A-Z]{3}),/)||[])[1]||'').toUpperCase();
+  const hint=account+' '+filename;
+  const acct=/demo|trial|contest|practice/i.test(hint)?'demo':/\breal\b|real\d|-real/i.test(account)?'real':'unknown';
+  return{trades,cur,acct}}
+const fresh=()=>{const have=new Set(allEntries().flatMap(e=>list(e.ids)));return parsed.trades.filter(t=>!have.has(t.id)&&t.date<=iso()&&(practice()||t.date>=LAUNCH))};
+const allEntries=()=>list(me()&&me().entries);
+function preview(){
+  if(!parsed)return;const f=fresh(),rate=parseFloat($('impRate').value),net=f.reduce((n,t)=>n+t.value,0);
+  const kind={demo:'DEMO account: it will show with a DEMO tag and will not count.',real:'Real account, read from the report.',unknown:'This file does not say if the account is real or demo, so it will be tagged "unchecked".'}[parsed.acct];
+  $('impPreview').textContent=f.length?f.length+' new of '+parsed.trades.length+' trades. Net '+net.toFixed(2)+(rate>0?' = '+money(Math.round(net*rate*100)):' (add the £ rate)')+'. '+kind:'No new trades to add. They are already imported or dated outside the tracking period.';
+  $('impGo').disabled=!(f.length&&rate>0)}
+async function setRate(){
+  const c=$('impCur').value;if(c==='GBP'){$('impRate').value=1;return preview()}
+  $('impRate').value='';preview();if(c==='OTHER')return;
+  try{const r=await(await fetch('https://api.frankfurter.app/latest?from=USD&to=GBP')).json(),v=r.rates.GBP;if($('impCur').value===c&&!$('impRate').value){$('impRate').value=(c==='USC'?v/100:v).toFixed(c==='USC'?6:4);preview()}}
+  catch(e){if(parsed)$('impPreview').textContent='Could not get the exchange rate. Type how many pounds 1 '+(c==='USC'?'US cent':'US dollar')+' is worth.'}}
+$('impCur').onchange=setRate;$('impRate').oninput=preview;
+$('impFile').onchange=async()=>{const file=$('impFile').files[0];resetImport();if(!file)return;
+  try{if(file.size>8e6)throw new Error('That file is too big. Export a shorter period.');
+    const buf=await file.arrayBuffer(),b=new Uint8Array(buf),text=new TextDecoder(b[0]===255&&b[1]===254?'utf-16le':'utf-8').decode(buf);
+    parsed=parseHistory(text,file.name);$('impCur').value=['USD','USC','GBP'].includes(parsed.cur)?parsed.cur:parsed.cur?'OTHER':$('impCur').value;setRate()}
+  catch(e){$('impPreview').textContent=e.message}};
+$('impForm').onsubmit=async ev=>{ev.preventDefault();if(!parsed)return;const rate=parseFloat($('impRate').value),shot=$('impProof').files[0],f=fresh(),acct=parsed.acct;
+  if(!shot){$('impPreview').textContent='Add a proof screenshot first.';return}
+  if(!f.length||!(rate>0))return preview();
+  $('impGo').disabled=true;$('impPreview').textContent='Importing…';
+  try{const proof=await saveProof(shot),days={};for(const t of f)(days[t.date]=days[t.date]||[]).push(t);
+    const adds=Object.entries(days).map(([date,ts])=>({id:uidNew(),date,amt:Math.round(ts.reduce((n,t)=>n+t.value,0)*rate*100),cat:'Trading and crypto',note:ts.length+(ts.length===1?' trade':' trades'),ids:ts.map(t=>t.id),src:'import',acct,demo:acct==='demo',proof}));
+    const total=adds.reduce((n,e)=>n+e.amt,0);
+    await mutate(m=>{m.entries=list(m.entries).concat(adds);m.log=list(m.log).concat({t:Date.now(),type:acct==='demo'?'imported DEMO trades,':'imported trades,',amt:total,cat:'Trading and crypto'})});
+    closeSheet();toast(f.length+' trades imported')}
+  catch(e){$('impPreview').textContent=e&&e.message==='image'?'That image could not be read. Use a screenshot.':'Import failed. Check your internet and the database rules.';$('impGo').disabled=false}};
+$('impCancel').onclick=closeSheet;
+
+/* ---------- how to use ---------- */
+function openGuide(){
+  viewing=null;$('pushName').textContent='How to use';
+  const card=(title,items,tag)=>el('div',{className:'card'},el('h2',{textContent:title,style:'margin-top:0'}),el(tag||'ol',{className:'guide'},...items.map(t=>el('li',{textContent:t}))));
+  $('otherDash').className='stag';
+  $('otherDash').replaceChildren(
+    card('Log income',['Tap the + button on Home or Ranks.','Stay on "Type it in". Enter the amount in pounds, the type and the date.','Add a screenshot as proof. Nothing saves without it.','Tap Add income.']),
+    card('Import Exness trades (on a phone)',['In a browser, sign in to your Exness Personal Area.','Open History of orders, choose closed orders and the period, then tap Download CSV.','Here, tap +, then "Import history", and choose that file.','Check the preview and the pound rate.','Add a screenshot showing the account and history, then tap Import.']),
+    card('Import from MT5 (needs a computer)',['In MetaTrader 5 on a computer, open the History tab.','Right-click, choose Report, then HTML.','Send the file to your phone and import it the same way. The phone app\'s PDF report will not work.']),
+    card('Rules',['Real accounts only. Demo trades that the app can spot are tagged DEMO and do not count.','Everyone can see every entry and its proof, so cover account numbers and passwords.','Tags show whether an entry was typed in or imported. Check each other\'s proof: the app cannot tell if a screenshot or file was edited.','Tracking officially starts on 1 January 2027.'],'ul'),
+    card('Around the app',['Home: your own dashboard.','Ranks: everyone\'s earnings. Tap a name to see entries and proof.','Chat: the group chat.','News and Discover: market news, live charts, shop and VPN links.','Private: goals and notes only you can see.'],'ul'));
+  $('push').classList.add('on');$('push').inert=false;$('other').classList.add('on');$('other').scrollTop=0;enter($('other'));$('fab').classList.add('off')}
+$('help').onclick=openGuide;
 const setName=n=>mutate(m=>{if(!m.name)m.log=list(m.log).concat({t:Date.now(),type:'joined'});m.name=n});
 $('joinForm').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(n)setName(n).then(()=>toast('Welcome, '+n)).catch(fail)};
 $('nameForm').onsubmit=e=>{e.preventDefault();const n=$('name2').value.trim();if(n)setName(n).then(()=>toast('Name saved')).catch(fail)};
@@ -452,7 +575,7 @@ $('stage').addEventListener('touchend',e=>{if(!swipe)return;const dx=e.changedTo
 function seg(box,after){const bs=[...box.querySelectorAll('button')],pill=box.querySelector('i');pill.style.width='calc((100% - 8px)/'+bs.length+')';
   const pick=(n,anim)=>{bs.forEach((b,j)=>{b.setAttribute('aria-selected',j===n);const p=box.parentNode.querySelector('[data-pane="'+b.dataset.v+'"]');p.hidden=j!==n;p.classList.toggle('pane',anim&&j===n)});pill.style.transform='translateX('+n*100+'%)';after&&after(bs[n].dataset.v)};
   bs.forEach((b,n)=>{b.type='button';b.onclick=()=>pick(n,true)});pick(0,false)}
-seg($('boardSeg'),v=>$('filters').hidden=v==='activity');seg($('discSeg'));
+seg($('logSeg'));seg($('boardSeg'),v=>$('filters').hidden=v==='activity');seg($('discSeg'));
 for(const i of ['fMonth','fCat','fWho'])$(i).onchange=render;
 for(const[b,v]of[['byWho','who'],['byCat','cat']])$(b).onclick=()=>{chartBy=v;$('byWho').setAttribute('aria-pressed',v==='who');$('byCat').setAttribute('aria-pressed',v==='cat');$('byWho').className='small'+(v==='who'?' main':'');$('byCat').className='small'+(v==='cat'?' main':'');render()};
 $('byWho').className='small main';
@@ -481,7 +604,7 @@ const why=e=>({'auth/invalid-credential':'Wrong email or password.','auth/email-
   if(!window.NN_CONFIG)return say('Setup needed: the Firebase settings have not been added yet.');
   if(!window.firebase)return say('Could not reach the server. Check your internet and reload.');
   firebase.initializeApp(window.NN_CONFIG);
-  const auth=firebase.auth(),fs=firebase.firestore();
+  const auth=firebase.auth(),fs=firebase.firestore();window.nnfs=fs;
   const api={doc:p=>({set:v=>fs.doc(p).set(v),onSnapshot:(cb,err)=>fs.doc(p).onSnapshot({includeMetadataChanges:true},s=>cb({exists:s.exists,data:()=>s.data(),metadata:s.metadata}),err)}),
     collection:c=>({onSnapshot:(cb,err)=>fs.collection(c).onSnapshot({includeMetadataChanges:true},q=>cb({docs:q.docs,metadata:q.metadata}),err)})};
   const creds=()=>[$('email').value.trim(),$('pass').value];
