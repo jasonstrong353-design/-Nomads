@@ -31,10 +31,12 @@ h2{font:600 15px var(--head);margin:18px 2px 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px;min-width:0}
 .hero{background:var(--grad);border-radius:26px;padding:20px;margin-bottom:12px;color:#061021;box-shadow:0 14px 34px -14px #4f6dffaa}
 .hero .big{font:700 clamp(30px,10vw,40px)/1.15 var(--head);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hero .big.lg{font-size:clamp(24px,8vw,34px)}.hero .big.xl{font-size:clamp(20px,6.5vw,30px)}
 .hero .k{font-weight:600;font-size:13px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px}
 .tile b{display:block;font:600 16px var(--head);overflow-wrap:anywhere}.tile span{color:var(--mute);font-size:11.5px}
+.tiles.long{grid-template-columns:minmax(0,1fr)}.tiles.long .tile{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:10px}
 .cols{display:flex;gap:8px;height:130px;align-items:flex-end}
 .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;min-width:0}
 .col i{display:block;width:100%;max-width:30px;border-radius:9px;background:var(--grad);transform-origin:bottom;min-height:4px}
@@ -129,10 +131,11 @@ progress{height:8px}
 .viewer{position:absolute;inset:0;z-index:12;background:#030510f2;display:flex;flex-direction:column;gap:10px;padding:16px;animation:pop .35s var(--ease)}
 .viewer img{flex:1;min-height:0;object-fit:contain}
 .guide li{display:list-item;list-style:decimal;margin-left:20px}.guide ul li{list-style:disc}</style>
+<style>/* currency */#curPick{width:auto;flex:none;height:38px;padding:0 6px;border-radius:13px;font:700 13px var(--head)}</style>
 </head><body>
 <div class="app" id="app">
 <header class="bar"><div class="logo"><img alt="Networth Nomads logo" src="icon-192.png" onerror="this.parentNode.textContent='NN'"></div>
-<div class="t"><h1>Networth Nomads</h1><small id="subtitle">Your dashboard</small></div><button class="help" id="help" type="button" aria-label="How to use">?</button></header>
+<div class="t"><h1>Networth Nomads</h1><small id="subtitle">Your dashboard</small></div><select id="curPick" aria-label="Show money in"><option>GBP</option></select><button class="help" id="help" type="button" aria-label="How to use">?</button></header>
 <div class="note" id="status" role="status">Connecting…</div>
 <div class="stage" id="stage">
 <main class="screen on" id="dash"><div id="myDash"></div></main>
@@ -161,7 +164,7 @@ progress{height:8px}
 
 <main class="screen" id="vault">
 <div>
-<h2>My goals</h2><div class="card"><form id="goalForm" class="row"><input id="goal" maxlength="100" placeholder="New goal" required><input id="target" type="number" min="1" step="1" placeholder="£ target (optional)"><button class="main">Add goal</button></form><ul id="goals"></ul></div>
+<h2>My goals</h2><div class="card"><form id="goalForm" class="row"><input id="goal" maxlength="100" placeholder="New goal" required><input id="target" type="number" min="1" step="1" placeholder="Target (optional)"><button class="main">Add goal</button></form><ul id="goals"></ul></div>
 <h2>Private notes</h2><textarea id="notes" maxlength="20000" aria-label="Private notes" placeholder="Ideas, clients, plans…" disabled></textarea><div class="mute" id="noteMsg" role="status"></div>
 <h2>Profile</h2><div class="card"><form id="nameForm" class="row"><input id="name2" maxlength="30" placeholder="Display name" required><button class="small">Save name</button></form><button class="small" id="signOut" type="button" style="margin-top:10px">Sign out</button></div>
 </div></main>
@@ -173,12 +176,12 @@ progress{height:8px}
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" aria-label="Income entry"><div class="grip"></div><h2 id="formTitle" style="margin-top:0">Log income</h2>
 <div class="seg" id="logSeg"><i></i><button data-v="man">Type it in</button><button data-v="imp">Import history</button></div>
-<div data-pane="man"><form id="entryForm"><input id="amt" type="number" inputmode="decimal" min="0.01" max="100000000" step="0.01" placeholder="£0.00" required aria-label="Amount in pounds"><select id="cat" aria-label="Category"></select><input id="date" type="date" required aria-label="Date"><input id="memo" maxlength="80" placeholder="Short note (the group sees it)">
+<div data-pane="man"><form id="entryForm"><div style="display:flex;gap:8px"><select id="amtCur" aria-label="Currency" style="width:100px;flex:none"><option>GBP</option></select><input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required aria-label="Amount" style="flex:1;width:auto"></div><select id="cat" aria-label="Category"></select><input id="date" type="date" required aria-label="Date"><input id="memo" maxlength="80" placeholder="Short note (the group sees it)">
 <label class="filebox" id="proofLabel">Proof (required): screenshot of the payment or trade. The group can see it.<input type="file" id="proof" accept="image/*"></label>
 <div class="row"><button class="main" id="save" style="flex:2">Add income</button><button type="button" id="cancel" style="flex:1">Cancel</button></div><div class="mute" id="formMsg" role="status"></div></form></div>
 <div data-pane="imp" hidden><form id="impForm">
 <label class="filebox">1. Trade history file: Exness CSV, or MT5 report (HTML)<input type="file" id="impFile" accept=".csv,.htm,.html,text/csv,text/html"></label>
-<div class="row"><select id="impCur" aria-label="Account currency" style="margin:0"><option>USD</option><option value="USC">USC (cent account)</option><option>GBP</option><option value="OTHER">Other</option></select><input id="impRate" type="number" step="any" min="0" inputmode="decimal" aria-label="Pounds per 1 unit" placeholder="£ per 1 unit" style="margin:0"></div>
+<div class="row"><select id="impCur" aria-label="Account currency" style="margin:0"><option>USD</option></select><input id="impRate" type="number" step="any" min="0" inputmode="decimal" aria-label="Pounds per 1 unit" placeholder="£ per 1 unit" style="margin:0"></div>
 <p class="mute" id="impPreview" role="status">Choose a file to see a preview.</p>
 <label class="filebox">2. Proof (required): screenshot showing the account and its history. Cover passwords.<input type="file" id="impProof" accept="image/*"></label>
 <div class="row"><button class="main" id="impGo" style="flex:2" disabled>Import</button><button type="button" id="impCancel" style="flex:1">Cancel</button></div></form></div></section>
@@ -199,7 +202,10 @@ const $=id=>document.getElementById(id);
 const LAUNCH='2027-01-01';
 const CATS=['Freelance development','Design','Content and social','Affiliate','Apps and SaaS','E-commerce','Trading and crypto','AI services','Other'];
 const COLORS=['#46e5b5','#8b7bff','#ff7d8a','#ffc565','#4fc3f7','#d98cff','#a5d86a','#ff9f68','#9aa7d9'];
-const money=p=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p/100);
+/* Totals are stored in GBP pence and shown in the viewer's chosen currency */
+let rates={GBP:1},cur='GBP',wanted='GBP';
+const fmt=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c,currencyDisplay:'narrowSymbol'}).format(v)}catch(e){return c+' '+v.toFixed(2)}};
+const money=p=>fmt(p/100*(rates[cur]||1),cur);
 const iso=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const practice=()=>iso()<LAUNCH;
 const uidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -248,7 +254,7 @@ function dashboard(box,id){
   const byCat={};for(const e of es)byCat[e.cat]=(byCat[e.cat]||0)+e.amt;
   const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{const f=el('i');f.style.width=(total>0?Math.max(0,Math.min(100,v/total*100)):0)+'%';return el('li',null,el('span',{className:'grow'},c,el('div',{className:'track'},f)),el('span',{className:'amt',textContent:money(v)}))});
   const rows=shown.slice(0,200).map(e=>{
-    const info=el('span',{className:'grow'},el('div',{textContent:e.cat}),el('div',{className:'mute',textContent:[e.date,e.note].filter(Boolean).join(' · ')}),el('div',null,...tags(e)));
+    const info=el('span',{className:'grow'},el('div',{textContent:e.cat}),el('div',{className:'mute',textContent:[e.date,e.oc&&e.oc!==cur?fmt(e.oa,e.oc):'',e.note].filter(Boolean).join(' · ')}),el('div',null,...tags(e)));
     const li=el('li',null,info,el('span',{className:'amt '+(e.amt<0?'down':''),textContent:(e.amt<0?'':'+')+money(e.amt)}));
     const acts=el('span',{className:'row'});
     if(e.proof){const v=el('button',{className:'small',type:'button',textContent:'View proof'});v.onclick=()=>viewProof(id,e.proof);acts.append(v)}
@@ -260,8 +266,8 @@ function dashboard(box,id){
     li.append(acts);return li});
   box.className='stag';
   box.replaceChildren(
-    el('div',{className:'hero'},el('div',{className:'k',textContent:mine?(m?'Hi '+nameOf(m)+', you have earned':'You have earned'):nameOf(m)+' has earned'}),el('div',{className:'big',textContent:money(total)}),el('div',{className:'k',textContent:practice()?'Practice total until 1 January':'Since 1 January 2027'})),
-    el('div',{className:'tiles'},tile(money(thisMonth),'This month'),tile(pos<0?'—':'#'+(pos+1)+' of '+ranked.length,'Rank'),tile(money(best),'Best entry')),
+    el('div',{className:'hero'},el('div',{className:'k',textContent:mine?(m?'Hi '+nameOf(m)+', you have earned':'You have earned'):nameOf(m)+' has earned'}),el('div',{className:'big'+(money(total).length>15?' xl':money(total).length>11?' lg':''),textContent:money(total)}),el('div',{className:'k',textContent:practice()?'Practice total until 1 January':'Since 1 January 2027'})),
+    el('div',{className:'tiles'+(Math.max(money(thisMonth).length,money(best).length)>9?' long':'')},tile(money(thisMonth),'This month'),tile(pos<0?'—':'#'+(pos+1)+' of '+ranked.length,'Rank'),tile(money(best),'Best entry')),
     el('div',{className:'card'},el('div',{className:'mute',textContent:'Last six months'}),cols),
     el('h2',{textContent:'Income sources'}),el('div',{className:'card'},el('ul',null,...(cats.length?cats:[el('li',{className:'mute',textContent:'Sources appear after the first entry.'})]))),
     el('h2',{textContent:mine?'My entries':'Recent entries'}),el('div',{className:'card'},el('ul',null,...(rows.length?rows:[el('li',{className:'mute',textContent:mine?'Tap + to log your first income.':'Nothing logged yet.'})]))));
@@ -334,17 +340,19 @@ $('chatForm').onsubmit=e=>{e.preventDefault();const text=$('chatText').value.tri
 /* ---------- entry sheet ---------- */
 function openSheet(e){if(!(me()&&me().name)){skipped=false;render();return}
   editing=e?e.id:null;$('entryForm').reset();$('impForm').reset();resetImport();$('logSeg').hidden=!!e;$('logSeg').querySelector('button').click();$('proofLabel').firstChild.textContent=e&&e.proof?'Proof: add a new screenshot only if you change the amount or date.':'Proof (required): screenshot of the payment or trade. The group can see it.';$('formMsg').textContent='';const d=$('date');d.max=iso();d.min=practice()?'2026-01-01':LAUNCH;
-  d.value=e?e.date:iso();if(e){$('amt').value=(e.amt/100).toFixed(2);$('cat').value=e.cat;$('memo').value=e.note||''}
+  d.value=e?e.date:iso();$('amtCur').value=e?(e.oc||'GBP'):cur;if(e){$('amt').value=e.oa!=null?e.oa:(e.amt/100).toFixed(2);$('cat').value=e.cat;$('memo').value=e.note||''}
   $('formTitle').textContent=e?'Edit entry':'Log income';$('save').textContent=e?'Save changes':'Add income';$('app').classList.add('open')}
 const closeSheet=()=>{$('app').classList.remove('open');document.activeElement?.blur()};
 $('fab').onclick=()=>openSheet();$('cancel').onclick=$('scrim').onclick=closeSheet;
-$('entryForm').onsubmit=async ev=>{ev.preventDefault();const amt=Math.round(parseFloat($('amt').value)*100),date=$('date').value,cat=$('cat').value,note=$('memo').value.trim(),id=editing,file=$('proof').files[0];
-  if(!(amt>0)||!date||date>iso()||(!practice()&&date<LAUNCH)){$('formMsg').textContent='Enter an amount above £0 and a date up to today.';return}
-  const old=id?list(me()&&me().entries).find(x=>x.id===id):null,keep=old&&old.proof&&old.amt===amt&&old.date===date;
+$('entryForm').onsubmit=async ev=>{ev.preventDefault();const oa=parseFloat($('amt').value),oc=$('amtCur').value,date=$('date').value,cat=$('cat').value,note=$('memo').value.trim(),id=editing,file=$('proof').files[0];
+  if(!(oa>0)||!date||date>iso()||(!practice()&&date<LAUNCH)){$('formMsg').textContent='Enter an amount above 0 and a date up to today.';return}
+  const old=id?list(me()&&me().entries).find(x=>x.id===id):null,same=!!old&&(old.oc||'GBP')===oc&&(old.oa!=null?old.oa:old.amt/100)===oa;
+  if(!same&&!rates[oc]){$('formMsg').textContent='Exchange rates have not loaded. Check your internet and try again.';return}
+  const amt=same?old.amt:Math.round(oa/rates[oc]*100),keep=same&&old.proof&&old.date===date;
   if(!file&&!keep){$('formMsg').textContent='Add a proof screenshot first.';return}
   $('save').disabled=true;$('formMsg').textContent='Uploading…';
   try{const proof=file?await saveProof(file):old.proof;
-    await mutate(m=>{m.entries=list(m.entries);const x=m.entries.find(y=>y.id===id);if(x)Object.assign(x,{amt,date,cat,note,proof});else m.entries.push({id:uidNew(),amt,date,cat,note,proof});m.log=list(m.log).concat({t:Date.now(),type:x?'updated':'added',amt,cat})});
+    await mutate(m=>{m.entries=list(m.entries);const x=m.entries.find(y=>y.id===id);if(x)Object.assign(x,{amt,date,cat,note,proof,oa,oc});else m.entries.push({id:uidNew(),amt,date,cat,note,proof,oa,oc});m.log=list(m.log).concat({t:Date.now(),type:x?'updated':'added',amt,cat})});
     if(old&&old.proof!==proof)dropProof(old.proof);closeSheet();toast(id?'Changes saved':money(amt)+' added')}
   catch(e){$('formMsg').textContent=e&&e.message==='image'?'That image could not be read. Use a screenshot.':'That did not save. Check your internet and the database rules.'}
   $('save').disabled=false};
@@ -402,18 +410,17 @@ const allEntries=()=>list(me()&&me().entries);
 function preview(){
   if(!parsed)return;const f=fresh(),rate=parseFloat($('impRate').value),net=f.reduce((n,t)=>n+t.value,0);
   const kind={demo:'DEMO account: it will show with a DEMO tag and will not count.',real:'Real account, read from the report.',unknown:'This file does not say if the account is real or demo, so it will be tagged "unchecked".'}[parsed.acct];
-  $('impPreview').textContent=f.length?f.length+' new of '+parsed.trades.length+' trades. Net '+net.toFixed(2)+(rate>0?' = '+money(Math.round(net*rate*100)):' (add the £ rate)')+'. '+kind:'No new trades to add. They are already imported or dated outside the tracking period.';
+  $('impPreview').textContent=f.length?f.length+' new of '+parsed.trades.length+' trades. Net '+net.toFixed(2)+(rate>0?' = '+money(Math.round(net*rate*100)):' (add the rate in pounds)')+'. '+kind:'No new trades to add. They are already imported or dated outside the tracking period.';
   $('impGo').disabled=!(f.length&&rate>0)}
-async function setRate(){
-  const c=$('impCur').value;if(c==='GBP'){$('impRate').value=1;return preview()}
-  $('impRate').value='';preview();if(c==='OTHER')return;
-  try{const r=await(await fetch('https://api.frankfurter.app/latest?from=USD&to=GBP')).json(),v=r.rates.GBP;if($('impCur').value===c&&!$('impRate').value){$('impRate').value=(c==='USC'?v/100:v).toFixed(c==='USC'?6:4);preview()}}
-  catch(e){if(parsed)$('impPreview').textContent='Could not get the exchange rate. Type how many pounds 1 '+(c==='USC'?'US cent':'US dollar')+' is worth.'}}
+function setRate(){
+  const c=$('impCur').value,base=c==='USC'?'USD':c;
+  $('impRate').value=rates[base]?((c==='USC'?.01:1)/rates[base]).toPrecision(6):'';preview();
+  if(!rates[base]&&parsed)$('impPreview').textContent='Could not get the exchange rate. Type how many pounds 1 unit is worth.'}
 $('impCur').onchange=setRate;$('impRate').oninput=preview;
 $('impFile').onchange=async()=>{const file=$('impFile').files[0];resetImport();if(!file)return;
   try{if(file.size>8e6)throw new Error('That file is too big. Export a shorter period.');
     const buf=await file.arrayBuffer(),b=new Uint8Array(buf),text=new TextDecoder(b[0]===255&&b[1]===254?'utf-16le':'utf-8').decode(buf);
-    parsed=parseHistory(text,file.name);$('impCur').value=['USD','USC','GBP'].includes(parsed.cur)?parsed.cur:parsed.cur?'OTHER':$('impCur').value;setRate()}
+    parsed=parseHistory(text,file.name);if([...$('impCur').options].some(o=>o.value===parsed.cur))$('impCur').value=parsed.cur;setRate()}
   catch(e){$('impPreview').textContent=e.message}};
 $('impForm').onsubmit=async ev=>{ev.preventDefault();if(!parsed)return;const rate=parseFloat($('impRate').value),shot=$('impProof').files[0],f=fresh(),acct=parsed.acct;
   if(!shot){$('impPreview').textContent='Add a proof screenshot first.';return}
@@ -433,10 +440,12 @@ function openGuide(){
   const card=(title,items,tag)=>el('div',{className:'card'},el('h2',{textContent:title,style:'margin-top:0'}),el(tag||'ol',{className:'guide'},...items.map(t=>el('li',{textContent:t}))));
   $('otherDash').className='stag';
   $('otherDash').replaceChildren(
-    card('Log income',['Tap the + button on Home or Ranks.','Stay on "Type it in". Enter the amount in pounds, the type and the date.','Add a screenshot as proof. Nothing saves without it.','Tap Add income.']),
-    card('Import Exness trades (on a phone)',['In a browser, sign in to your Exness Personal Area.','Open History of orders, choose closed orders and the period, then tap Download CSV.','Here, tap +, then "Import history", and choose that file.','Check the preview and the pound rate.','Add a screenshot showing the account and history, then tap Import.']),
+    card('Log income',['Tap the + button on Home or Ranks.','Stay on "Type it in". Pick the currency, then enter the amount, type and date.','Add a screenshot as proof. Nothing saves without it.','Tap Add income.']),
+    card('Import Exness trades (on a phone)',['In a browser, sign in to your Exness Personal Area.','Open History of orders, choose closed orders and the period, then tap Download CSV.','Here, tap +, then "Import history", and choose that file.','Check the preview and the rate (how many pounds 1 unit is worth).','Add a screenshot showing the account and history, then tap Import.']),
     card('Import from MT5 (needs a computer)',['In MetaTrader 5 on a computer, open the History tab.','Right-click, choose Report, then HTML.','Send the file to your phone and import it the same way. The phone app\'s PDF report will not work.']),
+    card('Currencies',['Use the box at the top to show all money in your own currency. It only changes your screen.','When typing an entry, choose the currency you were paid in.','Conversions use a daily market rate, so totals can move slightly. Bank and street rates may differ.'],'ul'),
     card('Rules',['Real accounts only. Demo trades that the app can spot are tagged DEMO and do not count.','Everyone can see every entry and its proof, so cover account numbers and passwords.','Tags show whether an entry was typed in or imported. Check each other\'s proof: the app cannot tell if a screenshot or file was edited.','Tracking officially starts on 1 January 2027.'],'ul'),
+    el('p',{className:'mute'},safeLink('https://www.exchangerate-api.com','Rates by Exchange Rate API ↗')),
     card('Around the app',['Home: your own dashboard.','Ranks: everyone\'s earnings. Tap a name to see entries and proof.','Chat: the group chat.','News and Discover: market news, live charts, shop and VPN links.','Private: goals and notes only you can see.'],'ul'));
   $('push').classList.add('on');$('push').inert=false;$('other').classList.add('on');$('other').scrollTop=0;enter($('other'));$('fab').classList.add('off')}
 $('help').onclick=openGuide;
@@ -452,16 +461,16 @@ const savePriv=(k,v)=>queue('p-'+k,()=>pdoc(k).set(v)).then(()=>{priv[k]=v});
 function renderGoals(){
   if(!loaded.goals)return;
   const items=list(priv.goals&&priv.goals.items),mine=me()?sum(counted(me())):0;
-  if(!items.length)return empty($('goals'),'Add a goal. Give it a £ target to track it against your logged income.');
+  if(!items.length)return empty($('goals'),'Add a goal. Give it a target to track it against your logged income.');
   $('goals').replaceChildren(...items.map(g=>{
     const cb=el('input',{type:'checkbox',checked:!!g.done,ariaLabel:'Done: '+g.text});
     cb.onchange=()=>saveGoals(a=>a.map(x=>x.id===g.id?{...x,done:cb.checked}:x));
     const del=el('button',{className:'small',textContent:'Remove'});del.onclick=()=>saveGoals(a=>a.filter(x=>x.id!==g.id));
-    const prog=g.target>0?el('div',null,el('progress',{max:g.target,value:Math.min(mine,g.target),style:'width:100%;accent-color:#46e5b5'}),el('div',{className:'mute',textContent:money(mine)+' of '+money(g.target)})):null;
+    const goalP=g.target>0?Math.round(g.target/(rates[g.tc||'GBP']||1)):0,prog=g.target>0?el('div',null,el('progress',{max:goalP,value:Math.max(0,Math.min(mine,goalP)),style:'width:100%;accent-color:#46e5b5'}),el('div',{className:'mute',textContent:money(mine)+' of '+money(goalP)})):null;
     return el('li',null,cb,el('span',{className:'grow'},el('div',{textContent:g.text}),prog),del)}));
 }
 function saveGoals(fn){const items=fn(list(priv.goals&&priv.goals.items));priv.goals={items};renderGoals();savePriv('goals',{items}).catch(()=>{$('noteMsg').textContent='Goals did not save. Try again.'})}
-$('goalForm').onsubmit=ev=>{ev.preventDefault();if(!loaded.goals)return;const text=$('goal').value.trim(),t=parseFloat($('target').value);if(!text)return;saveGoals(a=>a.concat({id:uidNew(),text,target:t>0?Math.round(t*100):0,done:false}));ev.target.reset()};
+$('goalForm').onsubmit=ev=>{ev.preventDefault();if(!loaded.goals)return;const text=$('goal').value.trim(),t=parseFloat($('target').value);if(!text)return;saveGoals(a=>a.concat({id:uidNew(),text,target:t>0?Math.round(t*100):0,tc:cur,done:false}));ev.target.reset()};
 let noteTimer;
 const saveNotes=()=>{clearTimeout(noteTimer);noteTimer=null;savePriv('notes',{text:$('notes').value}).then(()=>$('noteMsg').textContent='Saved.').catch(()=>$('noteMsg').textContent='Not saved. Keep a copy and try again.')};
 $('notes').oninput=()=>{clearTimeout(noteTimer);$('noteMsg').textContent='Saving…';noteTimer=setTimeout(saveNotes,900)};
@@ -591,6 +600,20 @@ $('cat').replaceChildren(...CATS.map(c=>el('option',{textContent:c})));
 fillOptions($('fCat'),'All categories',CATS.map(c=>[c,c]));
 $('bigLogo').src=document.querySelector('.logo img')?.src||'';
 render();go(location.hash.slice(1)||'dash');enter($(tab));
+
+/* ---------- currencies ---------- */
+function fillCurrencies(){
+  const codes=Object.keys(rates).sort();let names;try{names=new Intl.DisplayNames(['en'],{type:'currency'})}catch(e){}
+  const opts=extra=>codes.concat(extra||[]).map(c=>el('option',{value:c,textContent:c}));
+  $('curPick').replaceChildren(...opts());cur=rates[wanted]?wanted:'GBP';$('curPick').value=cur;
+  $('amtCur').replaceChildren(...opts());$('amtCur').value=cur;
+  if(names)for(const o of $('curPick').options)o.title=names.of(o.value)||o.value;
+  const keep=$('impCur').value;$('impCur').replaceChildren(...opts(['USC']));$('impCur').value=codes.includes(keep)||keep==='USC'?keep:'USD'}
+function useRates(r){if(!r||!(r.USD>0))return;rates=Object.assign({},r,{GBP:1});fillCurrencies();render()}
+$('curPick').onchange=()=>{cur=wanted=$('curPick').value;store.set('nn-currency',cur);$('amtCur').value=cur;render()};
+wanted=store.get('nn-currency')||'GBP';
+useRates(store.get('nn-rates'));
+fetch('https://open.er-api.com/v6/latest/GBP').then(r=>r.json()).then(r=>{if(r.result==='success'){store.set('nn-rates',r.rates);useRates(r.rates)}}).catch(()=>{});
 
 /* ---------- start ---------- */
 function banner(extra){const days=Math.ceil((new Date(2027,0,1)-Date.now())/864e5);
