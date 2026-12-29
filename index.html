@@ -132,18 +132,50 @@ progress{height:8px}
 .viewer img{flex:1;min-height:0;object-fit:contain}
 .guide li{display:list-item;list-style:decimal;margin-left:20px}.guide ul li{list-style:disc}</style>
 <style>/* currency */#curPick{width:auto;flex:none;height:38px;padding:0 6px;border-radius:13px;font:700 13px var(--head)}</style>
+<style>/* v5 */
+.bar{gap:6px}.bar h1{font-size:14.5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar .logo{width:36px;height:36px;border-radius:12px}
+.eye{width:38px;height:38px;padding:0;border-radius:13px;flex:none;display:grid;place-items:center}.eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+.eye[aria-pressed=true]{background:var(--mint);color:#061021}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:5px;vertical-align:1px}.dot.ok{background:var(--mint)}.dot.off{background:var(--coral)}
+.star{background:none;border:0;padding:2px 8px;font-size:18px;color:var(--amber);flex:none}
+.story .star{float:right}
+#app>.bar .help,#app>.bar .eye{width:34px;height:36px}#app>.bar #curPick{height:36px;padding:0 2px;font-size:12px}
+.hero+div{margin:-4px 0 8px}.hero+div:empty{margin:0}
+#quick{font-size:14px}#quickSee{margin:-2px 0 8px}
+</style>
+<style>/* v6 pickers and chart */
+.bar h1{white-space:normal!important;line-height:1.2}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-weight:600;background:var(--card2)}
+.pick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick::after{content:"";width:7px;height:7px;flex:none;border:solid var(--mint);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.row>.pick{flex:1 1 120px}.sheet .pick{width:100%;margin-bottom:8px}.sheet .row>.pick{margin:0}
+#app>.bar .pick{flex:none;height:36px;padding:0 10px;font:700 12.5px var(--head);gap:6px}
+#amtCurBtn{width:104px!important;flex:none}#countryBtn{width:100%}
+.picker{position:absolute;inset:0;z-index:13;background:#05081acc;display:flex;flex-direction:column;justify-content:flex-end;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.picker .panel{background:linear-gradient(180deg,#1f2850,#141a30 40%);border:1px solid #3a4678;border-radius:28px 28px 0 0;max-height:86%;display:flex;flex-direction:column;padding:14px 14px calc(10px + env(safe-area-inset-bottom,0px));animation:up .4s var(--ease)}
+@keyframes up{from{transform:translateY(60%)}}
+.picker header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.picker header b{font:700 16px var(--head)}
+.picker input[type=search]{width:100%;flex:none;margin-bottom:8px;background:#0f1530;border-color:#3a4678}
+.picker .opts{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.picker .opts button{display:flex;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:13px 10px;font-weight:500;gap:10px}
+.picker .opts button[aria-selected=true]{background:#46e5b51f;color:var(--mint);border-radius:14px;font-weight:700}
+.chartframe{padding:0!important;overflow:hidden;isolation:isolate}.chartframe>.mute{padding:14px}
+.chartframe .tradingview-widget-container__widget{margin:-2px;width:calc(100% + 4px)!important}
+.chartframe .tradingview-widget-container>a{display:block;padding:2px 14px}
+</style>
 </head><body>
 <div class="app" id="app">
 <header class="bar"><div class="logo"><img alt="Networth Nomads logo" src="icon-192.png" onerror="this.parentNode.textContent='NN'"></div>
-<div class="t"><h1>Networth Nomads</h1><small id="subtitle">Your dashboard</small></div><select id="curPick" aria-label="Show money in"><option>GBP</option></select><button class="help" id="help" type="button" aria-label="How to use">?</button></header>
+<div class="t"><h1>Networth Nomads</h1><small><i class="dot" id="dot"></i><span id="syncText">Connecting</span><span id="subtitle" hidden>Your dashboard</span></small></div><button class="eye" id="eye" type="button" aria-pressed="false" aria-label="Privacy mode: hide amounts"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button><select id="curPick" aria-label="Show money in"><option>GBP</option></select><button class="help" id="help" type="button" aria-label="How to use">?</button></header>
 <div class="note" id="status" role="status">Connecting…</div>
 <div class="stage" id="stage">
 <main class="screen on" id="dash"><div id="myDash"></div></main>
 
 <main class="screen" id="board">
 <div class="seg" id="boardSeg"><i></i><button data-v="ranks">Leaderboard</button><button data-v="split">Breakdown</button><button data-v="activity">Activity</button></div>
-<div class="row" id="filters" style="margin-bottom:12px"><select id="fMonth" aria-label="Month"></select><select id="fCat" aria-label="Category"></select><select id="fWho" aria-label="Member"></select></div>
-<div data-pane="ranks"><div class="card"><ol id="ranks" class="stag"></ol></div><p class="mute">Tap anyone to open their dashboard.</p></div>
+<div class="row" id="filters" style="margin-bottom:12px"><select id="fSort" aria-label="Rank by"><option value="total">Rank by total</option><option value="recent">Last 30 days</option><option value="weeks">Active weeks</option><option value="growth">Growth vs last month</option></select><select id="fBasis" aria-label="Revenue or profit"><option value="gross">Revenue</option><option value="net">Net profit</option></select><select id="fMonth" aria-label="Period"></select><select id="fCat" aria-label="Category"></select><select id="fWho" aria-label="Member"></select></div>
+<div data-pane="ranks"><div class="card"><ol id="ranks" class="stag"></ol></div><p class="mute" id="rankNote">Tap anyone to open their dashboard.</p><div id="season"></div></div>
 <div data-pane="split" hidden><div class="card"><div class="row" style="margin-bottom:12px"><button class="small" id="byWho" aria-pressed="true">By person</button><button class="small" id="byCat" aria-pressed="false">By category</button></div><div id="chart"></div></div></div>
 <div data-pane="activity" hidden><div class="card"><ul id="feed" class="stag"></ul></div></div>
 </main>
@@ -157,14 +189,16 @@ progress{height:8px}
 
 <main class="screen" id="discover">
 <div class="seg" id="discSeg"><i></i><button data-v="m">Live charts</button><button data-v="s">Best-sellers</button><button data-v="v">VPNs</button></div>
-<div data-pane="m"><div class="tabs" id="chGroups"><i></i></div><div class="tabs sub" id="chSyms"><i></i></div><div id="chartBox" class="card" style="height:470px;padding:6px"></div></div>
+<div data-pane="m"><div class="tabs" id="chGroups"><i></i></div><div class="tabs sub" id="chSyms"><i></i></div><div class="tabs sub" id="chTimes" aria-label="Time frame"><i></i></div><div id="chartBox" class="card chartframe" style="height:430px"></div></div>
 <div data-pane="s" hidden><div class="card"><select id="country" aria-label="Country" style="width:100%"></select><ul id="best"></ul></div></div>
-<div data-pane="v" hidden><div class="card"><p class="mute">Well-known providers, not ranked. Check current reviews and prices.</p><ul id="vpn"></ul></div></div>
+<div data-pane="v" hidden><div class="card"><p class="mute">Well-known providers, not ranked. This is a fixed list (December 2026), not live data. Check current reviews and prices.</p><ul id="vpn"></ul></div></div>
 </main>
 
 <main class="screen" id="vault">
 <div>
 <h2>My goals</h2><div class="card"><form id="goalForm" class="row"><input id="goal" maxlength="100" placeholder="New goal" required><input id="target" type="number" min="1" step="1" placeholder="Target (optional)"><button class="main">Add goal</button></form><ul id="goals"></ul></div>
+<h2>Tax pot</h2><div class="card"><label class="mute" for="taxPct" id="taxLabel">Set aside 25%</label><input id="taxPct" type="range" min="0" max="50" step="1" value="25" style="width:100%;padding:0" disabled><div id="taxOut"></div><label class="mute" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="taxUK" disabled>I pay UK tax (show UK dates)</label><div id="ukOut"></div></div>
+<h2>Saved</h2><div class="card"><ul id="saved"></ul></div>
 <h2>Private notes</h2><textarea id="notes" maxlength="20000" aria-label="Private notes" placeholder="Ideas, clients, plans…" disabled></textarea><div class="mute" id="noteMsg" role="status"></div>
 <h2>Profile</h2><div class="card"><form id="nameForm" class="row"><input id="name2" maxlength="30" placeholder="Display name" required><button class="small">Save name</button></form><button class="small" id="signOut" type="button" style="margin-top:10px">Sign out</button></div>
 </div></main>
@@ -176,7 +210,7 @@ progress{height:8px}
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" aria-label="Income entry"><div class="grip"></div><h2 id="formTitle" style="margin-top:0">Log income</h2>
 <div class="seg" id="logSeg"><i></i><button data-v="man">Type it in</button><button data-v="imp">Import history</button></div>
-<div data-pane="man"><form id="entryForm"><div style="display:flex;gap:8px"><select id="amtCur" aria-label="Currency" style="width:100px;flex:none"><option>GBP</option></select><input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required aria-label="Amount" style="flex:1;width:auto"></div><select id="cat" aria-label="Category"></select><input id="date" type="date" required aria-label="Date"><input id="memo" maxlength="80" placeholder="Short note (the group sees it)">
+<div data-pane="man"><form id="entryForm"><input id="quick" maxlength="160" autocomplete="off" placeholder="Quick add: $450 freelance AI bot yesterday -$20 API" aria-label="Quick add"><div class="mute" id="quickSee" role="status"></div><div style="display:flex;gap:8px"><select id="amtCur" aria-label="Currency" style="width:100px;flex:none"><option>GBP</option></select><input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required aria-label="Amount" style="flex:1;width:auto"></div><input id="manRate" type="number" step="any" min="0" inputmode="decimal" placeholder="Rate did not load: £ for 1 unit" aria-label="Pounds for 1 unit" hidden><input id="exp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Expenses, same currency (optional)" aria-label="Expenses"><select id="cat" aria-label="Income source"></select><input id="date" type="date" required aria-label="Date"><input id="memo" maxlength="80" placeholder="Short note (the group sees it)">
 <label class="filebox" id="proofLabel">Proof (required): screenshot of the payment or trade. The group can see it.<input type="file" id="proof" accept="image/*"></label>
 <div class="row"><button class="main" id="save" style="flex:2">Add income</button><button type="button" id="cancel" style="flex:1">Cancel</button></div><div class="mute" id="formMsg" role="status"></div></form></div>
 <div data-pane="imp" hidden><form id="impForm">
@@ -205,7 +239,12 @@ const COLORS=['#46e5b5','#8b7bff','#ff7d8a','#ffc565','#4fc3f7','#d98cff','#a5d8
 /* Totals are stored in GBP pence and shown in the viewer's chosen currency */
 let rates={GBP:1},cur='GBP',wanted='GBP';
 const fmt=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c,currencyDisplay:'narrowSymbol'}).format(v)}catch(e){return c+' '+v.toFixed(2)}};
-const money=p=>fmt(p/100*(rates[cur]||1),cur);
+let hide=false;
+const money=p=>hide?'•••':fmt(p/100*(rates[cur]||1),cur);
+const VERSION='1.6',DAY=864e5;
+const pct=(a,b)=>b>0?Math.round(Math.max(0,a)/b*100)+'%':'0%';
+const dayNum=d=>Math.floor(Date.parse(d+'T00:00:00Z')/DAY);
+const net=e=>e.amt-(e.exp||0);
 const iso=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const practice=()=>iso()<LAUNCH;
 const uidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -229,17 +268,49 @@ const tags=e=>{const t=(c,x)=>el('span',{className:'tag '+c,textContent:x}),out=
   if(e.demo)out.push(t('bad','DEMO · not counted'));
   if(e.src==='import')out.push(t(e.acct==='real'?'ok':'warn',e.acct==='real'?'Imported · real account':e.demo?'Imported':'Imported · account type unchecked'));else out.push(t('','Typed in'));
   if(!e.proof)out.push(t('warn','No proof'));return out};
-const filtered=m=>{const mo=$('fMonth').value,c=$('fCat').value;return counted(m).filter(e=>(!mo||String(e.date).startsWith(mo))&&(!c||e.cat===c))};
+const inPeriod=(d,p)=>!p||(p.includes('Q')?d.slice(0,4)===p.slice(0,4)&&Math.ceil(+d.slice(5,7)/3)===+p.slice(-1):d.startsWith(p));
+const filtered=m=>{const mo=['recent','growth'].includes($('fSort').value)?'':$('fMonth').value,c=$('fCat').value;return counted(m).filter(e=>inPeriod(String(e.date),mo)&&(!c||e.cat===c))};
 const sum=a=>a.reduce((n,e)=>n+e.amt,0);
 const nameOf=m=>String(m&&m.name||'Nomad');
 const colorOf=id=>COLORS[[...String(id)].reduce((n,c)=>n+c.charCodeAt(0),0)%COLORS.length];
 const avatar=id=>{const a=el('span',{className:'av',textContent:nameOf(members[id]).slice(0,1).toUpperCase()});a.style.background=colorOf(id);return a};
+const blank=()=>({name:'',entries:[],log:[]});
+const clone=v=>JSON.parse(JSON.stringify(v));
+/* Adding is merge-safe and queues offline. Editing and deleting read the latest server copy first, so one device cannot overwrite another. */
+function append(entries,log){return queue('me',async()=>{
+  if(db){await db.add('members/'+uid,me()?null:{name:''},entries,[log]);}
+  else{const next=clone(me()||blank());next.entries=list(next.entries).concat(entries);next.log=list(next.log).concat(log).slice(-25);if(!store.set('nn-local',next))throw new Error('storage');members[uid]=next}
+  render()})}
 function mutate(change){return queue('me',async()=>{
-  const next=JSON.parse(JSON.stringify(me()||{name:'',entries:[],log:[]}));change(next);next.log=list(next.log).slice(-25);
-  if(db)await db.doc('members/'+uid).set(next);else if(!store.set('nn-local',next))throw new Error('storage');
-  members[uid]=next;render();
+  const apply=old=>{const next=clone(old||blank());change(next);next.log=list(next.log).slice(-25);return next};
+  if(db){if(!navigator.onLine)throw new Error('offline');members[uid]=await db.update('members/'+uid,apply)}
+  else{const next=apply(me());if(!store.set('nn-local',next))throw new Error('storage');members[uid]=next}
+  render();
 })}
-const fail=()=>toast('That did not save. Check your connection and access.');
+const fail=e=>toast(e&&e.message==='offline'||!navigator.onLine?'You are offline. Do that again when you reconnect.':'That did not save. Check your connection and access.');
+
+/* ---------- badges and momentum ---------- */
+const between=(es,from,to)=>es.filter(e=>{const d=dayNum(e.date);return d>=from&&d<=to});
+const weekOf=d=>Math.floor((dayNum(d)+3)/7); /* Monday to Sunday */
+const activeWeeks=es=>new Set(es.map(e=>weekOf(e.date))).size;
+function streak(es){const w=new Set(es.map(e=>weekOf(e.date)));let k=weekOf(iso());if(!w.has(k))k--;let n=0;while(w.has(k)){n++;k--}return n}
+const climb=es=>{const t=dayNum(iso());return sum(between(es,t-29,t))-sum(between(es,t-59,t-30))};
+function growth(es,val){const now=iso(),y=+now.slice(0,4),m=+now.slice(5,7),day=+now.slice(8),prev=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7);
+  const total=a=>a.reduce((n,e)=>n+val(e),0);
+  const a=total(es.filter(e=>e.date.startsWith(now.slice(0,7)))),b=total(es.filter(e=>e.date.startsWith(prev)&&+e.date.slice(8)<=day));
+  return b>0?Math.round((a-b)/b*100):null}
+function seasonWinners(){const by={};for(const i of Object.keys(members))for(const e of counted(members[i])){const k=String(e.date).slice(0,7);if(k>=iso().slice(0,7))continue;(by[k]=by[k]||{})[i]=(by[k][i]||0)+e.amt}
+  return Object.keys(by).sort().reverse().map(k=>{const [i,v]=Object.entries(by[k]).sort((a,b)=>b[1]-a[1])[0];return{k,i,v}}).filter(w=>w.v>0)}
+const monthName=k=>new Date(k+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+function badges(id){
+  const es=counted(members[id]),out=[],add=t=>out.push(el('span',{className:'tag ok',textContent:t}));
+  const best=f=>{const r=Object.keys(members).map(i=>[i,f(counted(members[i]))]).sort((a,b)=>b[1]-a[1])[0];return r&&r[1]>0&&r[0]===id};
+  if(best(sum))add('🏆 Top earner');
+  if(best(climb))add('🚀 Fastest climber');
+  const n=streak(es);if(n>=3)add('🔥 '+n+'-week streak');
+  if(sum(es)>=1e6&&!hide)add('💷 £10k club');
+  const wins=seasonWinners().filter(w=>w.i===id).length;if(wins)add('🥇 '+wins+(wins===1?' month won':' months won'));
+  return out}
 
 /* ---------- dashboards ---------- */
 function months(){const out=[],d=new Date(iso().slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()-5);for(let i=0;i<6;i++){out.push([d.toISOString().slice(0,7),d.toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})]);d.setUTCMonth(d.getUTCMonth()+1)}return out}
@@ -248,25 +319,27 @@ function dashboard(box,id){
   const thisMonth=sum(es.filter(e=>String(e.date).startsWith(iso().slice(0,7))));
   const ranked=Object.keys(members).map(i=>[i,sum(counted(members[i]))]).sort((a,b)=>b[1]-a[1]);
   const pos=ranked.findIndex(r=>r[0]===id),best=es.reduce((n,e)=>Math.max(n,e.amt),0);
+  const pot=ranked.reduce((n,r)=>n+Math.max(0,r[1]),0),head=hide?pct(total,pot):money(total),spent=es.reduce((n,e)=>n+(e.exp||0),0);
   const tile=(v,l)=>el('div',{className:'tile'},el('b',{textContent:v}),el('span',{textContent:l}));
   const ms=months().map(([k,l])=>[l,sum(es.filter(e=>String(e.date).startsWith(k)))]),top=Math.max(1,...ms.map(x=>x[1]));
   const cols=el('div',{className:'cols'},...ms.map(([l,v])=>{const bar=el('i',{title:money(v)});bar.style.height=Math.max(0,v/top*100)+'px';return el('div',{className:'col'},bar,el('span',{textContent:l}))}));
   const byCat={};for(const e of es)byCat[e.cat]=(byCat[e.cat]||0)+e.amt;
   const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{const f=el('i');f.style.width=(total>0?Math.max(0,Math.min(100,v/total*100)):0)+'%';return el('li',null,el('span',{className:'grow'},c,el('div',{className:'track'},f)),el('span',{className:'amt',textContent:money(v)}))});
   const rows=shown.slice(0,200).map(e=>{
-    const info=el('span',{className:'grow'},el('div',{textContent:e.cat}),el('div',{className:'mute',textContent:[e.date,e.oc&&e.oc!==cur?fmt(e.oa,e.oc):'',e.note].filter(Boolean).join(' · ')}),el('div',null,...tags(e)));
-    const li=el('li',null,info,el('span',{className:'amt '+(e.amt<0?'down':''),textContent:(e.amt<0?'':'+')+money(e.amt)}));
+    const info=el('span',{className:'grow'},el('div',{textContent:e.cat}),el('div',{className:'mute',textContent:hide?e.date:[e.date,e.oc&&e.oc!==cur?fmt(e.oa,e.oc):'',e.exp?'expenses '+money(e.exp):'',e.note].filter(Boolean).join(' · ')}),el('div',null,...tags(e)));
+    const li=el('li',null,info,el('span',{className:'amt '+(e.amt<0?'down':''),textContent:hide?money(e.amt):(e.amt<0?'':'+')+money(e.amt)}));
     const acts=el('span',{className:'row'});
-    if(e.proof){const v=el('button',{className:'small',type:'button',textContent:'View proof'});v.onclick=()=>viewProof(id,e.proof);acts.append(v)}
-    if(mine){
+    if(e.proof&&!hide){const v=el('button',{className:'small',type:'button',textContent:'View proof'});v.onclick=()=>viewProof(id,e.proof);acts.append(v)}
+    if(mine&&!hide){
       if(e.src!=='import'){const ed=el('button',{className:'small',type:'button',textContent:'Edit',disabled:!canWrite});ed.onclick=()=>openSheet(e);acts.append(ed)}
       const del=el('button',{className:'small',type:'button',textContent:pending===e.id?'Confirm':'Delete',disabled:!canWrite});
-      del.onclick=()=>{if(pending!==e.id){pending=e.id;return render()}pending=null;mutate(x=>{x.entries=list(x.entries).filter(y=>y.id!==e.id);x.log=list(x.log).concat({t:Date.now(),type:'removed',amt:e.amt,cat:e.cat})}).then(()=>{toast('Entry deleted');dropProof(e.proof)}).catch(fail)};
+      del.onclick=()=>{if(!navigator.onLine)return fail();if(pending!==e.id){pending=e.id;return render()}pending=null;mutate(x=>{x.entries=list(x.entries).filter(y=>y.id!==e.id);x.log=list(x.log).concat({t:Date.now(),type:'removed',amt:e.amt,cat:e.cat})}).then(()=>{toast('Entry deleted');dropProof(e.proof)}).catch(fail)};
       acts.append(del)}
     li.append(acts);return li});
   box.className='stag';
   box.replaceChildren(
-    el('div',{className:'hero'},el('div',{className:'k',textContent:mine?(m?'Hi '+nameOf(m)+', you have earned':'You have earned'):nameOf(m)+' has earned'}),el('div',{className:'big'+(money(total).length>15?' xl':money(total).length>11?' lg':''),textContent:money(total)}),el('div',{className:'k',textContent:practice()?'Practice total until 1 January':'Since 1 January 2027'})),
+    el('div',{className:'hero'},el('div',{className:'k',textContent:mine?(m?'Hi '+nameOf(m)+', you have earned':'You have earned'):nameOf(m)+' has earned'}),el('div',{className:'big'+(head.length>15?' xl':head.length>11?' lg':''),textContent:head}),el('div',{className:'k',textContent:hide?'Share of the group total. Amounts are hidden.':(practice()?'Practice total until 1 January':'Since 1 January 2027')+(spent?' · Net profit '+money(total-spent):'')})),
+    el('div',null,...badges(id)),
     el('div',{className:'tiles'+(Math.max(money(thisMonth).length,money(best).length)>9?' long':'')},tile(money(thisMonth),'This month'),tile(pos<0?'—':'#'+(pos+1)+' of '+ranked.length,'Rank'),tile(money(best),'Best entry')),
     el('div',{className:'card'},el('div',{className:'mute',textContent:'Last six months'}),cols),
     el('h2',{textContent:'Income sources'}),el('div',{className:'card'},el('ul',null,...(cats.length?cats:[el('li',{className:'mute',textContent:'Sources appear after the first entry.'})]))),
@@ -275,25 +348,36 @@ function dashboard(box,id){
 
 /* ---------- leaderboard ---------- */
 function fillOptions(sel,first,items){const v=sel.value;sel.replaceChildren(el('option',{value:'',textContent:first}),...items.map(([value,textContent])=>el('option',{value,textContent})));sel.value=items.some(i=>i[0]===v)?v:''}
-function monthItems(){const out=[],now=iso();const d=new Date((practice()?now.slice(0,7):'2027-01')+'-01T00:00:00Z');do{out.push([d.toISOString().slice(0,7),d.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})]);d.setUTCMonth(d.getUTCMonth()+1)}while(d.toISOString().slice(0,7)<=now.slice(0,7));return out}
+function monthItems(){const out=[],now=iso();const d=new Date((practice()?now.slice(0,7):'2027-01')+'-01T00:00:00Z');do{out.push([d.toISOString().slice(0,7),d.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})]);d.setUTCMonth(d.getUTCMonth()+1)}while(d.toISOString().slice(0,7)<=now.slice(0,7));
+  const q=[...new Set(out.map(([k])=>k.slice(0,4)+'-Q'+Math.ceil(+k.slice(5)/3)))];
+  return out.concat(q.map(k=>[k,'Quarter '+k.slice(-1)+', '+k.slice(0,4)]))}
 function render(){
   const ids=Object.keys(members);
   fillOptions($('fMonth'),'All months',monthItems());fillOptions($('fWho'),'Everyone',ids.map(i=>[i,nameOf(members[i])]));
   const joined=!!(me()&&me().name);
+  if(joined&&!toldNew&&store.get('nn-version')!==VERSION){toldNew=true;whatsNew()}
   $('onboard').classList.toggle('gone',!(ready&&canWrite&&!joined&&!skipped));
   $('fab').hidden=!(ready&&canWrite);$('send').disabled=!(ready&&canWrite&&db);
   $('chatText').placeholder=db?'Message the group':'Chat needs the shared connection';
   if(document.activeElement!==$('name2'))$('name2').value=me()&&me().name||'';
   dashboard($('myDash'),uid);
   if(viewing&&members[viewing]){$('pushName').textContent=nameOf(members[viewing]);dashboard($('otherDash'),viewing)}
-  const who=$('fWho').value;
-  const rows=ids.filter(i=>!who||i===who).map(i=>({i,n:nameOf(members[i]),total:sum(filtered(members[i])),count:filtered(members[i]).length})).sort((a,b)=>b.total-a.total||a.n.localeCompare(b.n));
-  const top=Math.max(1,...rows.map(r=>r.total));
+  const who=$('fWho').value,sort=$('fSort').value,val=$('fBasis').value==='net'?net:e=>e.amt,today=dayNum(iso());
+  $('fMonth').disabled=sort==='recent'||sort==='growth';
+  const all=ids.map(i=>{const es=filtered(members[i]),r={i,n:nameOf(members[i]),total:es.reduce((n,e)=>n+val(e),0)};
+    r.score=sort==='recent'?between(es,today-29,today).reduce((n,e)=>n+val(e),0):sort==='weeks'?activeWeeks(es):sort==='growth'?growth(es,val):r.total;return r});
+  const pot=all.reduce((n,r)=>n+Math.max(0,r.score||0),0),rows=all.filter(r=>!who||r.i===who).sort((a,b)=>(b.score??-1e15)-(a.score??-1e15)||a.n.localeCompare(b.n));
+  const top=Math.max(1,...rows.map(r=>r.score||0));
+  const label=r=>sort==='weeks'?r.score+(r.score===1?' week':' weeks'):sort==='growth'?(r.score==null?'No data yet':(r.score>0?'+':'')+r.score+'%'):hide?pct(r.score,pot):money(r.score);
+  $('rankNote').textContent=sort==='growth'?'This month so far against the same days last month. Tap a name for details.':hide?'Privacy mode: each figure is that person\'s share of the group total.':'Tap anyone to open their dashboard.';
   if(!rows.length)empty($('ranks'),ready?'No one has joined yet.':'Loading the board…');
-  else $('ranks').replaceChildren(...rows.map((r,n)=>{const f=el('i');f.style.width=Math.max(0,r.total/top*100)+'%';
-    const li=el('li',{className:'tap',tabIndex:0},el('span',{className:'rank',textContent:n+1}),avatar(r.i),el('span',{className:'grow'},el('div',{textContent:r.n+(r.i===uid?' (you)':'')}),allOf(members[r.i]).some(e=>e.demo)?el('span',{className:'tag bad',textContent:'DEMO account used'}):null,el('div',{className:'track'},f)),el('span',{className:'amt',textContent:money(r.total)}));
+  else $('ranks').replaceChildren(...rows.map((r,n)=>{const f=el('i');f.style.width=Math.max(0,(r.score||0)/top*100)+'%';
+    const medal=el('span',{className:'rank',textContent:n+1});if(n<3&&r.score>0)medal.style.color=['#ffd76a','#cfd8ee','#e0975c'][n];
+    const li=el('li',{className:'tap',tabIndex:0},medal,avatar(r.i),el('span',{className:'grow'},el('div',{textContent:r.n+(r.i===uid?' (you)':'')}),allOf(members[r.i]).some(e=>e.demo)?el('span',{className:'tag bad',textContent:'DEMO account used'}):null,el('div',null,...badges(r.i)),el('div',{className:'track'},f)),el('span',{className:'amt',textContent:label(r)}));
     li.onclick=()=>openPerson(r.i);li.onkeydown=e=>{if(e.key==='Enter')openPerson(r.i)};return li}));
-  renderChart(rows);renderFeed();renderGoals();renderChat();
+  const won=seasonWinners();
+  $('season').replaceChildren(...(won.length?[el('h2',{textContent:'Monthly winners'}),el('div',{className:'card'},el('ul',null,...won.map(w=>el('li',null,avatar(w.i),el('span',{className:'grow'},el('div',{textContent:nameOf(members[w.i])}),el('div',{className:'mute',textContent:monthName(w.k)})),el('span',{className:'amt',textContent:hide?'🥇':money(w.v)})))))]:[]));
+  renderChart(rows);renderFeed();renderGoals();renderTax();renderChat();syncPicks();
 }
 function renderChart(rows){
   let parts;
@@ -302,7 +386,7 @@ function renderChart(rows){
   if(!total){$('chart').replaceChildren(el('div',{className:'mute',textContent:'The chart appears once income is logged.'}));return}
   const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 42 42');svg.setAttribute('role','img');svg.setAttribute('aria-label','Income distribution');
   let off=25;parts.forEach((p,i)=>{const pct=p[1]/total*100,c=document.createElementNS(NS,'circle');for(const[k,v]of Object.entries({cx:21,cy:21,r:15.9155,fill:'none',stroke:COLORS[i%COLORS.length],'stroke-width':5,'stroke-dasharray':pct+' '+(100-pct),'stroke-dashoffset':off}))c.setAttribute(k,v);off-=pct;svg.append(c)});
-  $('chart').replaceChildren(el('div',{className:'donut'},svg,el('ul',null,...parts.map((p,i)=>{const s=el('span',{className:'sw'});s.style.background=COLORS[i%COLORS.length];return el('li',null,s,el('span',{className:'grow',textContent:p[0]}),el('span',{className:'amt',textContent:money(p[1])+' · '+Math.round(p[1]/total*100)+'%'}))}))));
+  $('chart').replaceChildren(el('div',{className:'donut'},svg,el('ul',null,...parts.map((p,i)=>{const s=el('span',{className:'sw'});s.style.background=COLORS[i%COLORS.length];return el('li',null,s,el('span',{className:'grow',textContent:p[0]}),el('span',{className:'amt',textContent:(hide?'':money(p[1])+' · ')+Math.round(p[1]/total*100)+'%'}))}))));
 }
 function renderFeed(){
   const all=[];for(const[i,m]of Object.entries(members))for(const l of list(m.log))if(l&&(practice()||l.t>=new Date(2027,0,1).getTime()))all.push({...l,i});
@@ -340,22 +424,101 @@ $('chatForm').onsubmit=e=>{e.preventDefault();const text=$('chatText').value.tri
 /* ---------- entry sheet ---------- */
 function openSheet(e){if(!(me()&&me().name)){skipped=false;render();return}
   editing=e?e.id:null;$('entryForm').reset();$('impForm').reset();resetImport();$('logSeg').hidden=!!e;$('logSeg').querySelector('button').click();$('proofLabel').firstChild.textContent=e&&e.proof?'Proof: add a new screenshot only if you change the amount or date.':'Proof (required): screenshot of the payment or trade. The group can see it.';$('formMsg').textContent='';const d=$('date');d.max=iso();d.min=practice()?'2026-01-01':LAUNCH;
-  d.value=e?e.date:iso();$('amtCur').value=e?(e.oc||'GBP'):cur;if(e){$('amt').value=e.oa!=null?e.oa:(e.amt/100).toFixed(2);$('cat').value=e.cat;$('memo').value=e.note||''}
-  $('formTitle').textContent=e?'Edit entry':'Log income';$('save').textContent=e?'Save changes':'Add income';$('app').classList.add('open')}
+  d.value=e?e.date:iso();$('amtCur').value=e?(e.oc||'GBP'):cur;if(e){$('amt').value=e.oa!=null?e.oa:(e.amt/100).toFixed(2);$('cat').value=e.cat;$('memo').value=e.note||'';syncPicks()}
+  $('exp').value=e&&e.oe?e.oe:'';$('quick').hidden=!!e;$('quickSee').textContent='';manual();$('formTitle').textContent=e?'Edit entry':'Log income';$('save').textContent=e?'Save changes':'Add income';$('app').classList.add('open')}
 const closeSheet=()=>{$('app').classList.remove('open');document.activeElement?.blur()};
 $('fab').onclick=()=>openSheet();$('cancel').onclick=$('scrim').onclick=closeSheet;
 $('entryForm').onsubmit=async ev=>{ev.preventDefault();const oa=parseFloat($('amt').value),oc=$('amtCur').value,date=$('date').value,cat=$('cat').value,note=$('memo').value.trim(),id=editing,file=$('proof').files[0];
   if(!(oa>0)||!date||date>iso()||(!practice()&&date<LAUNCH)){$('formMsg').textContent='Enter an amount above 0 and a date up to today.';return}
   const old=id?list(me()&&me().entries).find(x=>x.id===id):null,same=!!old&&(old.oc||'GBP')===oc&&(old.oa!=null?old.oa:old.amt/100)===oa;
-  if(!same&&!rates[oc]){$('formMsg').textContent='Exchange rates have not loaded. Check your internet and try again.';return}
-  const amt=same?old.amt:Math.round(oa/rates[oc]*100),keep=same&&old.proof&&old.date===date;
+  const oe=Math.max(0,parseFloat($('exp').value)||0),rate=rates[oc]?1/rates[oc]:parseFloat($('manRate').value);
+  if(!(same&&oe===(old.oe||0))&&!(rate>0)){$('formMsg').textContent='The exchange rate did not load. Type how many pounds 1 unit is worth.';return}
+  if(id&&!navigator.onLine){$('formMsg').textContent='You are offline. Save this edit when you reconnect.';return}
+  const amt=same?old.amt:Math.round(oa*rate*100),exp=same&&oe===(old.oe||0)?old.exp||0:Math.round(oe*rate*100),keep=same&&old.proof&&old.date===date;
   if(!file&&!keep){$('formMsg').textContent='Add a proof screenshot first.';return}
   $('save').disabled=true;$('formMsg').textContent='Uploading…';
   try{const proof=file?await saveProof(file):old.proof;
-    await mutate(m=>{m.entries=list(m.entries);const x=m.entries.find(y=>y.id===id);if(x)Object.assign(x,{amt,date,cat,note,proof,oa,oc});else m.entries.push({id:uidNew(),amt,date,cat,note,proof,oa,oc});m.log=list(m.log).concat({t:Date.now(),type:x?'updated':'added',amt,cat})});
-    if(old&&old.proof!==proof)dropProof(old.proof);closeSheet();toast(id?'Changes saved':money(amt)+' added')}
+    const data={amt,date,cat,note,proof,oa,oc,exp,oe};
+    if(id)await mutate(m=>{m.entries=list(m.entries);const x=m.entries.find(y=>y.id===id);if(!x)throw new Error('gone');Object.assign(x,data);m.log=list(m.log).concat({t:Date.now(),type:'updated',amt,cat})});
+    else await append([{id:uidNew(),...data}],{t:Date.now(),type:'added',amt,cat});
+    if(old&&old.proof!==proof)dropProof(old.proof);closeSheet();toast(!navigator.onLine?'Saved on this phone. It will sync when you reconnect.':id?'Changes saved':money(amt)+' added')}
   catch(e){$('formMsg').textContent=e&&e.message==='image'?'That image could not be read. Use a screenshot.':'That did not save. Check your internet and the database rules.'}
   $('save').disabled=false};
+
+/* ---------- quick add ---------- */
+function manual(){$('manRate').hidden=!!rates[$('amtCur').value];syncPicks()}
+$('amtCur').onchange=manual;
+const SIGNS={'£':'GBP','$':'USD','€':'EUR','₦':'NGN'};
+const WORDS=[[/\b(freelanc\w*|client|gig|upwork|fiverr)\b/i,'Freelance development'],[/\b(saas|apps?|subscriptions?)\b/i,'Apps and SaaS'],[/\baffiliate\b/i,'Affiliate'],[/\b(content|social|youtube|tiktok|sponsor\w*)\b/i,'Content and social'],[/\b(trad(e|es|ing)|crypto|forex|xauusd|gold|btc)\b/i,'Trading and crypto'],[/\b(ai|automation|bot|chatbot)\b/i,'AI services'],[/\b(design|logo|flyer)\b/i,'Design'],[/\b(shop|store|e-?commerce|dropship\w*)\b/i,'E-commerce']];
+function quickParse(text){
+  let t=' '+text+' ',date=iso();const back=n=>new Date((dayNum(iso())-n)*DAY).toISOString().slice(0,10);
+  const take=(re,f)=>{const m=t.match(re);if(m){f(m);t=t.replace(m[0],' ')}return m};
+  t=t.replace(/(\d[\d,]*(?:\.\d+)?k?)\s*(naira|dollars?|pounds?|euros?)\b/gi,(m,n,w)=>({n:'₦',d:'$',p:'£',e:'€'})[w[0].toLowerCase()]+n);
+  take(/\byesterday\b/i,()=>date=back(1));take(/\btoday\b/i,()=>{});take(/\b(\d{1,3}) days? ago\b/i,m=>date=back(+m[1]));take(/\b(\d{4}-\d\d-\d\d)\b/,m=>date=m[1]);
+  take(/\b(\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*( \d{4})?\b/i,m=>{const mo=String('janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase())/3+1).padStart(2,'0'),make=y=>y+'-'+mo+'-'+m[1].padStart(2,'0');let y=m[3]?+m[3]:+iso().slice(0,4);date=make(y);if(!m[3]&&date>iso())date=make(y-1)});
+  const N='(\\d[\\d,]*(?:\\.\\d+)?)(k\\b)?',C='([£$€₦]|\\b(?:usd|gbp|eur|ngn)\\b)',val=(n,k)=>parseFloat(n.replace(/,/g,''))*(k?1000:1);
+  const codeOf=x=>x?SIGNS[x]||x.toUpperCase():'';
+  let oa=0,oe=0,oc='';
+  take(new RegExp('(?:^|\\s)[-−]\\s?'+C+'?\\s?'+N,'i'),m=>{oe=val(m[2],m[3]);oc=codeOf(m[1])});
+  take(new RegExp(C+'\\s?'+N,'i'),m=>{oa=val(m[2],m[3]);oc=codeOf(m[1])})||take(new RegExp('(?:^|\\s)'+N+'\\s?'+C+'?(?=\\s)','i'),m=>{oa=val(m[1],m[2]);oc=codeOf(m[3])||oc});
+  const hit=WORDS.find(w=>w[0].test(t));
+  return{oa,oe,oc,date,cat:hit?hit[1]:'Other',note:t.replace(/\s+/g,' ').trim().slice(0,80)}}
+$('quick').oninput=()=>{const q=quickParse($('quick').value),pick=$('amtCur');
+  if(q.oc&&[...pick.options].some(o=>o.value===q.oc))pick.value=q.oc;manual();
+  $('amt').value=q.oa||'';$('exp').value=q.oe||'';$('date').value=q.date;$('cat').value=q.cat;$('memo').value=q.note;syncPicks();
+  $('quickSee').textContent=q.oa?'✓ '+fmt(q.oa,pick.value)+(q.oe?' − '+fmt(q.oe,pick.value)+' expenses':'')+' · '+q.cat+' · '+q.date+'. Check it, add proof, then tap Add income.':$('quick').value?'Type an amount, for example $450.':''};
+$('quick').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('quick').blur()}};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('fab').hidden){e.preventDefault();openSheet();$('quick').focus()}});
+
+/* ---------- privacy mode ---------- */
+function setHide(v){hide=v;store.set('nn-private',v);$('eye').setAttribute('aria-pressed',v);document.querySelectorAll('.viewer').forEach(x=>x.remove())}
+$('eye').onclick=()=>{setHide(!hide);closeSheet();render();toast(hide?'Privacy mode on: amounts hidden':'Privacy mode off')};
+setHide(store.get('nn-private')===true);
+
+/* ---------- tax pot and UK dates ---------- */
+function ukDeadline(){const now=iso(),y=+now.slice(0,4);return[y,y+1].flatMap(k=>['02-07','05-07','08-07','11-07'].map(d=>k+'-'+d)).find(d=>d>=now)}
+const nice=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+function renderTax(){
+  if(!loaded.tax)return;
+  const t=priv.tax||{},p=Number.isFinite(t.pct)?t.pct:25,es=me()?counted(me()):[];
+  if(document.activeElement!==$('taxPct'))$('taxPct').value=p;$('taxUK').checked=!!t.uk;$('taxPct').disabled=$('taxUK').disabled=false;
+  $('taxLabel').textContent='Set aside '+p+'% of profit';
+  const row=(name,from,to)=>{const profit=es.filter(e=>e.date>=from&&e.date<=to).reduce((n,e)=>n+net(e),0);return el('li',null,el('span',{className:'grow'},el('div',{textContent:name}),el('div',{className:'mute',textContent:'Profit '+money(profit)})),el('span',{className:'amt',textContent:money(Math.max(0,profit)*p/100)}))};
+  const now=iso(),y=+now.slice(0,4)-(now.slice(5)<'04-06'?1:0),cal=Math.max(2027,+now.slice(0,4));
+  const rows=[row(practice()?'Logged so far (practice)':'Calendar '+cal,practice()?'0000':cal+'-01-01',practice()?'9999':cal+'-12-31')];
+  if(t.uk)rows.push(row('UK tax year '+y+'/'+String(y+1).slice(2),y+'-04-06',(y+1)+'-04-05'));
+  $('taxOut').replaceChildren(el('ul',null,...rows),el('p',{className:'mute',textContent:'A savings reminder, not a tax calculation. Your real bill depends on your country and your situation.'}));
+  if(!t.uk)return $('ukOut').replaceChildren();
+  const d=ukDeadline();
+  $('ukOut').replaceChildren(el('p',null,el('b',{textContent:'Making Tax Digital (sole traders and landlords)'})),
+    el('p',{className:'mute',textContent:'You must use it from 6 April 2027 if your self-employment and property income before expenses was over £30,000 in 2025/26. From 6 April 2028 if it was over £20,000 in 2026/27.'}),
+    el('p',{className:'mute',textContent:'If it applies to you, the next quarterly update date is '+nice(d)+' ('+(dayNum(d)-dayNum(now))+' days).'}),
+    el('p',{className:'mute'},safeLink('https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax','Check on GOV.UK ↗'),' Rules as of December 2026.'))}
+const saveTax=()=>{const v={pct:+$('taxPct').value,uk:$('taxUK').checked};priv.tax=v;renderTax();savePriv('tax',v).catch(()=>toast('Tax setting did not save.'))};
+$('taxPct').oninput=()=>{$('taxLabel').textContent='Set aside '+$('taxPct').value+'% of profit'};$('taxPct').onchange=saveTax;$('taxUK').onchange=saveTax;
+
+/* ---------- saved links ---------- */
+const savedItems=()=>list(priv.saved&&priv.saved.items);
+const isSaved=u=>savedItems().some(x=>x.url===u);
+function toggleSave(title,url){if(!loaded.saved)return toast('Saved items are still loading.');
+  const items=isSaved(url)?savedItems().filter(x=>x.url!==url):[{title:String(title).slice(0,200),url},...savedItems()].slice(0,100);
+  priv.saved={items};renderSaved();savePriv('saved',{items}).catch(()=>toast('That did not save.'))}
+function star(title,url){const b=el('button',{type:'button',className:'star'});b.dataset.save=url;b.dataset.title=title;b.onclick=()=>toggleSave(title,url);paint(b);return b}
+function paint(b){const on=isSaved(b.dataset.save);b.textContent=on?'★':'☆';b.setAttribute('aria-label',(on?'Remove from saved: ':'Save: ')+b.dataset.title)}
+function renderSaved(){document.querySelectorAll('.star').forEach(paint);if(!loaded.saved)return;
+  if(!savedItems().length)return empty($('saved'),'Tap ☆ on a news story or VPN to keep it here.');
+  $('saved').replaceChildren(...savedItems().map(x=>el('li',null,el('span',{className:'grow'},safeLink(x.url,x.title)),star(x.title,x.url))))}
+
+/* ---------- sync status ---------- */
+let pendingWrites=false,fromCache=true,toldNew=false;
+function syncStatus(){const off=!navigator.onLine,ok=!off&&ready&&!pendingWrites&&!fromCache;
+  $('dot').className='dot'+(off?' off':ok?' ok':'');$('syncText').textContent=off?'Offline':ok?'Synced':'Syncing'}
+addEventListener('online',syncStatus);addEventListener('offline',syncStatus);
+
+/* ---------- what's new ---------- */
+const NEWS_IN_VERSION=['Searchable currency list with full names, and blue menus to match the app.','New chart frame. Choose the time frame with the buttons above the chart.','Privacy mode: tap the eye to swap amounts for shares.','Quick add: type a payment like a message.','Log expenses and switch Ranks between revenue and net profit.','Rank by last 30 days, active weeks or growth. Quarters, badges and monthly winners.','Private tab: tax pot, UK dates, goal pace and saved links.','Offline saving and a sync dot at the top.'];
+function whatsNew(){const close=el('button',{type:'button',className:'main',textContent:'Got it'}),v=el('div',{className:'viewer',style:'overflow:auto'},el('div',{className:'card guide',style:'margin:auto 0'},el('h2',{textContent:"What's new in v"+VERSION,style:'margin-top:0'}),el('ul',null,...NEWS_IN_VERSION.map(x=>el('li',{textContent:x})))),close);
+  close.onclick=()=>{store.set('nn-version',VERSION);v.remove()};$('app').append(v)}
 
 /* ---------- proof screenshots ---------- */
 const proofRef=(owner,pid)=>window.nnfs.doc('proofs/'+owner+'/items/'+pid);
@@ -364,7 +527,7 @@ async function shrink(file){
   try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('image'));i.src=url});
     for(const[max,q]of[[1200,.7],[1000,.6],[800,.5],[600,.45]]){const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',q);if(d.length<400000)return d}
     throw new Error('image')}finally{URL.revokeObjectURL(url)}}
-async function saveProof(file){const data=await shrink(file),pid=uidNew();await proofRef(uid,pid).set({data,t:Date.now()});return pid}
+async function saveProof(file){const data=await shrink(file),pid=uidNew(),w=proofRef(uid,pid).set({data,t:Date.now()});if(navigator.onLine)await w;else w.catch(()=>toast('A proof did not upload. Check that entry.'));return pid}
 function dropProof(pid){if(!pid||list(me()&&me().entries).some(e=>e.proof===pid))return;proofRef(uid,pid).delete().catch(()=>{})}
 async function viewProof(owner,pid){
   try{const d=await proofRef(owner,pid).get(),src=d.exists&&d.data().data;if(!/^data:image\/jpeg;base64,/.test(src||''))return toast('That proof is missing.');
@@ -413,6 +576,7 @@ function preview(){
   $('impPreview').textContent=f.length?f.length+' new of '+parsed.trades.length+' trades. Net '+net.toFixed(2)+(rate>0?' = '+money(Math.round(net*rate*100)):' (add the rate in pounds)')+'. '+kind:'No new trades to add. They are already imported or dated outside the tracking period.';
   $('impGo').disabled=!(f.length&&rate>0)}
 function setRate(){
+  syncPicks();
   const c=$('impCur').value,base=c==='USC'?'USD':c;
   $('impRate').value=rates[base]?((c==='USC'?.01:1)/rates[base]).toPrecision(6):'';preview();
   if(!rates[base]&&parsed)$('impPreview').textContent='Could not get the exchange rate. Type how many pounds 1 unit is worth.'}
@@ -429,7 +593,7 @@ $('impForm').onsubmit=async ev=>{ev.preventDefault();if(!parsed)return;const rat
   try{const proof=await saveProof(shot),days={};for(const t of f)(days[t.date]=days[t.date]||[]).push(t);
     const adds=Object.entries(days).map(([date,ts])=>({id:uidNew(),date,amt:Math.round(ts.reduce((n,t)=>n+t.value,0)*rate*100),cat:'Trading and crypto',note:ts.length+(ts.length===1?' trade':' trades'),ids:ts.map(t=>t.id),src:'import',acct,demo:acct==='demo',proof}));
     const total=adds.reduce((n,e)=>n+e.amt,0);
-    await mutate(m=>{m.entries=list(m.entries).concat(adds);m.log=list(m.log).concat({t:Date.now(),type:acct==='demo'?'imported DEMO trades,':'imported trades,',amt:total,cat:'Trading and crypto'})});
+    await append(adds,{t:Date.now(),type:acct==='demo'?'imported DEMO trades,':'imported trades,',amt:total,cat:'Trading and crypto'});
     closeSheet();toast(f.length+' trades imported')}
   catch(e){$('impPreview').textContent=e&&e.message==='image'?'That image could not be read. Use a screenshot.':'Import failed. Check your internet and the database rules.';$('impGo').disabled=false}};
 $('impCancel').onclick=closeSheet;
@@ -441,12 +605,18 @@ function openGuide(){
   $('otherDash').className='stag';
   $('otherDash').replaceChildren(
     card('Log income',['Tap the + button on Home or Ranks.','Stay on "Type it in". Pick the currency, then enter the amount, type and date.','Add a screenshot as proof. Nothing saves without it.','Tap Add income.']),
+    card('Quick add',['Tap + and type in the top box, for example: $450 freelance AI bot yesterday -$20 API','The number with the minus sign is an expense. You can write today, yesterday, 3 days ago or 27 Dec.','The boxes fill in by themselves. Check them, add proof, then tap Add income.'],'ul'),
+    card('Expenses and profit',['Put costs such as ads or API fees in Expenses, in the same currency as the income.','In Ranks, switch between Revenue (before expenses) and Net profit (after).','The income source list is how you tag where money came from.'],'ul'),
+    card('Privacy mode',['Tap the eye at the top before you share your screen.','Amounts are hidden. Ranks show each person\'s share of the group total.','It only changes your screen. Chat messages and names stay visible.'],'ul'),
+    card('Ranks and badges',['Rank by total, last 30 days, active weeks, or growth against the same days last month.','Pick a month or quarter to start a fresh race.','Badges: Top earner, Fastest climber (last 30 days against the 30 before), a streak of 3 or more weeks, £10k club, and months won.'],'ul'),
+    card('Offline and sync',['The dot under the title is green when synced, amber while syncing and red when offline.','Offline, you can add income, notes and goals. They send when you reconnect.','Editing and deleting entries need internet, so one device cannot overwrite another.'],'ul'),
     card('Import Exness trades (on a phone)',['In a browser, sign in to your Exness Personal Area.','Open History of orders, choose closed orders and the period, then tap Download CSV.','Here, tap +, then "Import history", and choose that file.','Check the preview and the rate (how many pounds 1 unit is worth).','Add a screenshot showing the account and history, then tap Import.']),
     card('Import from MT5 (needs a computer)',['In MetaTrader 5 on a computer, open the History tab.','Right-click, choose Report, then HTML.','Send the file to your phone and import it the same way. The phone app\'s PDF report will not work.']),
-    card('Currencies',['Use the box at the top to show all money in your own currency. It only changes your screen.','When typing an entry, choose the currency you were paid in.','Conversions use a daily market rate, so totals can move slightly. Bank and street rates may differ.'],'ul'),
+    card('Currencies',['Tap the currency at the top and search by code or name, such as naira. It only changes your screen.','When typing an entry, choose the currency you were paid in.','If rates do not load, you can type the rate yourself.','Conversions use a daily market rate, so totals can move slightly. Bank and street rates may differ.'],'ul'),
     card('Rules',['Real accounts only. Demo trades that the app can spot are tagged DEMO and do not count.','Everyone can see every entry and its proof, so cover account numbers and passwords.','Tags show whether an entry was typed in or imported. Check each other\'s proof: the app cannot tell if a screenshot or file was edited.','Tracking officially starts on 1 January 2027.'],'ul'),
-    el('p',{className:'mute'},safeLink('https://www.exchangerate-api.com','Rates by Exchange Rate API ↗')),
-    card('Around the app',['Home: your own dashboard.','Ranks: everyone\'s earnings. Tap a name to see entries and proof.','Chat: the group chat.','News and Discover: market news, live charts, shop and VPN links.','Private: goals and notes only you can see.'],'ul'));
+    el('p',{className:'mute'},safeLink('https://www.exchangerate-api.com','Rates by Exchange Rate API ↗'),store.get('nn-rates-at')?' · rates fetched '+ago(store.get('nn-rates-at')):' · rates not loaded yet'),
+    card('Version '+VERSION,NEWS_IN_VERSION,'ul'),
+    card('Around the app',['Home: your own dashboard.','Ranks: everyone\'s earnings. Tap a name to see entries and proof.','Chat: the group chat.','News and Discover: market news, live charts, shop and VPN links. On a chart, pick the market, then the symbol, then the time frame.','News: tap ☆ to save a story.','Private: goals with the pace you need, a tax pot, saved links and notes only you can see.'],'ul'));
   $('push').classList.add('on');$('push').inert=false;$('other').classList.add('on');$('other').scrollTop=0;enter($('other'));$('fab').classList.add('off')}
 $('help').onclick=openGuide;
 const setName=n=>mutate(m=>{if(!m.name)m.log=list(m.log).concat({t:Date.now(),type:'joined'});m.name=n});
@@ -466,9 +636,16 @@ function renderGoals(){
     const cb=el('input',{type:'checkbox',checked:!!g.done,ariaLabel:'Done: '+g.text});
     cb.onchange=()=>saveGoals(a=>a.map(x=>x.id===g.id?{...x,done:cb.checked}:x));
     const del=el('button',{className:'small',textContent:'Remove'});del.onclick=()=>saveGoals(a=>a.filter(x=>x.id!==g.id));
-    const goalP=g.target>0?Math.round(g.target/(rates[g.tc||'GBP']||1)):0,prog=g.target>0?el('div',null,el('progress',{max:goalP,value:Math.max(0,Math.min(mine,goalP)),style:'width:100%;accent-color:#46e5b5'}),el('div',{className:'mute',textContent:money(mine)+' of '+money(goalP)})):null;
+    const goalP=g.target>0?Math.round(g.target/(rates[g.tc||'GBP']||1)):0,prog=g.target>0?el('div',null,el('progress',{max:goalP,value:Math.max(0,Math.min(mine,goalP)),style:'width:100%;accent-color:#46e5b5'}),el('div',{className:'mute',textContent:money(mine)+' of '+money(goalP)}),el('div',{className:'mute',textContent:pace(goalP,mine)})):null;
     return el('li',null,cb,el('span',{className:'grow'},el('div',{textContent:g.text}),prog),del)}));
 }
+function pace(target,have){
+  const end=dayNum('2027-12-31'),start=dayNum(LAUNCH),today=Math.max(dayNum(iso()),start),left=end-today+1;
+  if(have>=target)return'Reached 🎉';if(left<=0)return'2027 has ended.';
+  const perDay=(target-have)/left,need='Need '+money(Math.ceil(perDay))+' a day, '+money(Math.ceil(perDay*7))+' a week, until 31 Dec 2027.';
+  if(practice())return need;
+  const projected=have/(today-start+1)*(end-start+1);
+  return need+' At your current pace you finish on '+money(Math.round(projected))+(projected>=target?' (on track).':' (behind).')}
 function saveGoals(fn){const items=fn(list(priv.goals&&priv.goals.items));priv.goals={items};renderGoals();savePriv('goals',{items}).catch(()=>{$('noteMsg').textContent='Goals did not save. Try again.'})}
 $('goalForm').onsubmit=ev=>{ev.preventDefault();if(!loaded.goals)return;const text=$('goal').value.trim(),t=parseFloat($('target').value);if(!text)return;saveGoals(a=>a.concat({id:uidNew(),text,target:t>0?Math.round(t*100):0,tc:cur,done:false}));ev.target.reset()};
 let noteTimer;
@@ -482,6 +659,8 @@ function startHome(){
   const bad=()=>{$('noteMsg').textContent='Private data did not load. Reload to try again.'};
   const watch=(k,fn)=>pdoc(k).onSnapshot(s=>{if(s.exists)priv[k]=s.data();else if(s.metadata&&s.metadata.fromCache)return;loaded[k]=true;fn()},bad);
   watch('goals',renderGoals);
+  watch('tax',renderTax);
+  watch('saved',renderSaved);
   watch('notes',()=>{const n=$('notes');n.disabled=false;if(document.activeElement!==n&&!noteTimer)n.value=priv.notes&&priv.notes.text||''});
 }
 /* ---------- shop and VPN links ---------- */
@@ -490,7 +669,7 @@ const shop=()=>$('best').replaceChildren(el('li',null,safeLink(COUNTRIES[$('coun
 $('country').replaceChildren(...Object.keys(COUNTRIES).map(c=>el('option',{textContent:c})));
 $('country').onchange=()=>{store.set('nn-country',$('country').value);shop()};
 if(COUNTRIES[store.get('nn-country')])$('country').value=store.get('nn-country');shop();
-$('vpn').replaceChildren(...[['Proton VPN','https://protonvpn.com/'],['Mullvad','https://mullvad.net/'],['NordVPN','https://nordvpn.com/'],['ExpressVPN','https://www.expressvpn.com/'],['Surfshark','https://surfshark.com/']].map(([n,u])=>el('li',null,safeLink(u,n+' ↗'))));
+$('vpn').replaceChildren(...[['Proton VPN','https://protonvpn.com/'],['Mullvad','https://mullvad.net/'],['NordVPN','https://nordvpn.com/'],['ExpressVPN','https://www.expressvpn.com/'],['Surfshark','https://surfshark.com/']].map(([n,u])=>el('li',null,el('span',{className:'grow'},safeLink(u,n+' ↗')),star(n,u))));
 /* ---------- TradingView widgets ---------- */
 function widget(box,kind,config){
   const w=el('div',{className:'tradingview-widget-container'});w.style.cssText='height:100%;width:100%';
@@ -505,12 +684,15 @@ const CH={Indices:[['S&P 500','FOREXCOM:SPXUSD'],['Nasdaq 100','FOREXCOM:NSXUSD'
   Metals:[['Gold','OANDA:XAUUSD'],['Silver','OANDA:XAGUSD'],['Platinum','OANDA:XPTUSD'],['Copper','OANDA:XCUUSD']],
   Oil:[['WTI','TVC:USOIL'],['Brent','TVC:UKOIL']],
   Crypto:[['BTC','BITSTAMP:BTCUSD'],['ETH','BITSTAMP:ETHUSD'],['SOL','COINBASE:SOLUSD'],['DOGE','BINANCE:DOGEUSDT']]};
-let chG=0,chS=0;
+let chG=0,chS=0,chT=1;
+const TIMES=[['1m','1'],['15m','15'],['1h','60'],['4h','240'],['1D','D'],['1W','W']];
 function movePill(box,n){const b=box.querySelectorAll('button')[n],pill=box.querySelector('i');if(!b||!b.offsetWidth)return;pill.style.width=b.offsetWidth+'px';pill.style.transform='translateX('+b.offsetLeft+'px)';box.scrollTo({left:b.offsetLeft-(box.clientWidth-b.offsetWidth)/2,behavior:'smooth'})}
 function chips(box,labels,sel,pick){box.querySelectorAll('button').forEach(b=>b.remove());labels.forEach((t,i)=>{const b=el('button',{type:'button',textContent:t});b.setAttribute('aria-selected',i===sel);b.onclick=()=>pick(i);box.append(b)});movePill(box,sel)}
 function drawChart(){const groups=Object.keys(CH),set=CH[groups[chG]];
   chips($('chGroups'),groups,chG,i=>{chG=i;chS=0;drawChart()});chips($('chSyms'),set.map(x=>x[0]),chS,i=>{chS=i;drawChart()});
-  widget($('chartBox'),'advanced-chart',{autosize:true,symbol:set[chS][1],interval:'15',theme:'dark',style:'1',locale:'en',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,allow_symbol_change:true})}
+  chips($('chTimes'),TIMES.map(x=>x[0]),chT,i=>{chT=i;drawChart()});
+  widget($('chartBox'),'advanced-chart',{autosize:true,symbol:set[chS][1],interval:TIMES[chT][1],theme:'dark',style:'1',locale:'en',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+    backgroundColor:'#141a30',gridColor:'rgba(143,153,187,0.12)',hide_top_toolbar:true,allow_symbol_change:false})}
 
 /* ---------- news ---------- */
 const sym=(label,s)=>[label,{symbol:s}],mkt=m=>['All',{market:m}];
@@ -530,7 +712,7 @@ function drawFeed(dir,force){
   if(Array.isArray(v)){const c=el('div',{className:'card'});c.style.cssText='height:560px;padding:6px';box.replaceChildren(c);
     widget(c,'timeline',Object.assign({colorTheme:'dark',isTransparent:true,displayMode:'regular',width:'100%',height:'100%',locale:'en'},v[j][1].symbol?{feedMode:'symbol',symbol:v[j][1].symbol}:{feedMode:'market',market:v[j][1].market}));return}
   const more=()=>el('div',{className:'card'},safeLink('https://news.google.com/search?q='+encodeURIComponent(v.q),'More '+name+' news on Google News ↗'));
-  const show=items=>box.replaceChildren(...items.map((x,i)=>{const c=el('article',{className:'card story'},el('h3',{textContent:String(x.title)}),el('p',{className:'mute',textContent:String(x.pubDate||'').slice(0,16)}),safeLink(x.link,'Read ↗'));c.style.animationDelay=Math.min(i,6)*.06+'s';return c}),more());
+  const show=items=>box.replaceChildren(el('p',{className:'mute',textContent:'Updated '+ago(rssCache[name]&&rssCache[name].at||Date.now())}),...items.map((x,i)=>{const c=el('article',{className:'card story'},/^https:\/\//i.test(x.link||'')?star(x.title,x.link):null,el('h3',{textContent:String(x.title)}),el('p',{className:'mute',textContent:String(x.pubDate||'').slice(0,16)}),safeLink(x.link,'Read ↗'));c.style.animationDelay=Math.min(i,6)*.06+'s';return c}),more());
   const hit=rssCache[name];if(hit&&Date.now()-hit.at<18e5)return show(hit.items);
   box.replaceChildren(...[1,2,3].map(()=>el('div',{className:'skel'})));
   const one=u=>fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u)).then(r=>r.json()).then(r=>r.status==='ok'?list(r.items):[]).catch(()=>[]);
@@ -576,7 +758,7 @@ function go(id){
   if(changed&&id!=='chat')enter($(id));
   if(id==='chat')$('msgs').scrollTop=$('msgs').scrollHeight;
   if(id==='news')requestAnimationFrame(()=>openCat(catIndex));
-  if(id==='discover')requestAnimationFrame(()=>{if(!$('chartBox').firstChild)drawChart();else{movePill($('chGroups'),chG);movePill($('chSyms'),chS)}});
+  if(id==='discover')requestAnimationFrame(()=>{if(!$('chartBox').firstChild)drawChart();else{movePill($('chGroups'),chG);movePill($('chSyms'),chS);movePill($('chTimes'),chT)}});
   badge();try{history.replaceState(null,'','#'+id)}catch(e){}
 }
 function openPerson(id){viewing=id;render();$('push').classList.add('on');$('push').inert=false;$('other').classList.add('on');$('other').scrollTop=0;enter($('other'));$('fab').classList.add('off')}
@@ -596,24 +778,49 @@ seg($('logSeg'));seg($('boardSeg'),v=>$('filters').hidden=v==='activity');seg($(
 for(const i of ['fMonth','fCat','fWho'])$(i).onchange=render;
 for(const[b,v]of[['byWho','who'],['byCat','cat']])$(b).onclick=()=>{chartBy=v;$('byWho').setAttribute('aria-pressed',v==='who');$('byCat').setAttribute('aria-pressed',v==='cat');$('byWho').className='small'+(v==='who'?' main':'');$('byCat').className='small'+(v==='cat'?' main':'');render()};
 $('byWho').className='small main';
+$('fSort').onchange=$('fBasis').onchange=render;
 $('cat').replaceChildren(...CATS.map(c=>el('option',{textContent:c})));
 fillOptions($('fCat'),'All categories',CATS.map(c=>[c,c]));
 $('bigLogo').src=document.querySelector('.logo img')?.src||'';
-render();go(location.hash.slice(1)||'dash');enter($(tab));
+/* ---------- app-styled pickers in place of the phone's dropdowns ---------- */
+const PICKS={curPick:'Show money in',amtCur:'Currency paid in',impCur:'Account currency',cat:'Income source',fSort:'Rank by',fBasis:'Revenue or profit',fMonth:'Period',fCat:'Category',fWho:'Member',country:'Country'};
+const CURS=['curPick','amtCur','impCur'];
+let curNames=null;try{curNames=new Intl.DisplayNames(['en'],{type:'currency'})}catch(e){}
+function curLabel(c){if(c==='USC')return'USC - US Cent';let n='';try{n=curNames&&curNames.of(c)}catch(e){}return n&&n!==c?c+' - '+n:c}
+const optLabel=(id,o)=>CURS.includes(id)?curLabel(o.value):o.textContent;
+function syncPicks(){for(const id in PICKS){const sel=$(id),b=$(id+'Btn');if(!b)continue;const o=sel.options[sel.selectedIndex];
+  b.firstChild.textContent=o?(CURS.includes(id)?o.value:o.textContent):'';b.disabled=sel.disabled;b.setAttribute('aria-label',PICKS[id]+': '+(o?optLabel(id,o):''))}}
+const closePicker=()=>document.querySelector('.picker')?.remove();
+function openPicker(id){
+  closePicker();const sel=$(id),money=CURS.includes(id);let opts=[...sel.options];
+  if(money){const first=['NGN','USD','GBP','EUR'];opts.sort((a,b)=>(first.indexOf(a.value)+1||99)-(first.indexOf(b.value)+1||99))}
+  const box=el('div',{className:'opts'}),x=el('button',{type:'button',className:'small',textContent:'Close'});
+  const search=opts.length>12?el('input',{type:'search',placeholder:money?'Search: naira, dollar, USD…':'Search…',ariaLabel:'Search'}):null;
+  const draw=()=>{const q=search?search.value.trim().toLowerCase():'';
+    const hits=opts.filter(o=>optLabel(id,o).toLowerCase().includes(q));
+    box.replaceChildren(...(hits.length?hits.map(o=>{const b=el('button',{type:'button',textContent:optLabel(id,o)});b.setAttribute('aria-selected',o.value===sel.value);
+      b.onclick=()=>{sel.value=o.value;sel.onchange&&sel.onchange();syncPicks();closePicker()};return b}):[el('p',{className:'mute',textContent:'Nothing matches.'})]))};
+  const v=el('div',{className:'picker'},el('div',{className:'panel',role:'dialog',ariaLabel:PICKS[id]},el('header',null,el('b',{textContent:PICKS[id]}),x),search,box));
+  x.onclick=closePicker;v.onclick=e=>{if(e.target===v)closePicker()};if(search)search.oninput=draw;
+  draw();$('app').append(v);box.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
+for(const id in PICKS){const sel=$(id),b=el('button',{type:'button',id:id+'Btn',className:'pick'},el('span'));sel.hidden=true;b.onclick=()=>openPicker(id);sel.after(b)}
+addEventListener('keydown',e=>{if(e.key==='Escape')closePicker()});
+
+render();go(location.hash.slice(1)||'dash');enter($(tab));syncStatus();
 
 /* ---------- currencies ---------- */
 function fillCurrencies(){
-  const codes=Object.keys(rates).sort();let names;try{names=new Intl.DisplayNames(['en'],{type:'currency'})}catch(e){}
+  const codes=[...new Set([...Object.keys(rates),'EUR','NGN','USD'])].sort();let names;try{names=new Intl.DisplayNames(['en'],{type:'currency'})}catch(e){}
   const opts=extra=>codes.concat(extra||[]).map(c=>el('option',{value:c,textContent:c}));
   $('curPick').replaceChildren(...opts());cur=rates[wanted]?wanted:'GBP';$('curPick').value=cur;
   $('amtCur').replaceChildren(...opts());$('amtCur').value=cur;
   if(names)for(const o of $('curPick').options)o.title=names.of(o.value)||o.value;
-  const keep=$('impCur').value;$('impCur').replaceChildren(...opts(['USC']));$('impCur').value=codes.includes(keep)||keep==='USC'?keep:'USD'}
+  const keep=$('impCur').value;$('impCur').replaceChildren(...opts(['USC']));$('impCur').value=codes.includes(keep)||keep==='USC'?keep:'USD';syncPicks()}
 function useRates(r){if(!r||!(r.USD>0))return;rates=Object.assign({},r,{GBP:1});fillCurrencies();render()}
 $('curPick').onchange=()=>{cur=wanted=$('curPick').value;store.set('nn-currency',cur);$('amtCur').value=cur;render()};
 wanted=store.get('nn-currency')||'GBP';
 useRates(store.get('nn-rates'));
-fetch('https://open.er-api.com/v6/latest/GBP').then(r=>r.json()).then(r=>{if(r.result==='success'){store.set('nn-rates',r.rates);useRates(r.rates)}}).catch(()=>{});
+fetch('https://open.er-api.com/v6/latest/GBP').then(r=>r.json()).then(r=>{if(r.result==='success'){store.set('nn-rates',r.rates);store.set('nn-rates-at',Date.now());useRates(r.rates)}}).catch(()=>{});
 
 /* ---------- start ---------- */
 function banner(extra){const days=Math.ceil((new Date(2027,0,1)-Date.now())/864e5);
@@ -625,8 +832,9 @@ function startApp(){
   $('auth').classList.add('gone');canWrite=true;banner('Connecting…');
   db.collection('members').onSnapshot(q=>{
     if(q.metadata&&q.metadata.fromCache&&!q.docs.length)return;
+    pendingWrites=!!(q.metadata&&q.metadata.hasPendingWrites);fromCache=!!(q.metadata&&q.metadata.fromCache);
     const next={};for(const doc of q.docs)next[doc.id]=doc.data();
-    members=next;const first=!ready;ready=true;banner('');render();if(first)enter($(tab));startHome();startChat();
+    members=next;const first=!ready;ready=true;banner('');render();syncStatus();if(first)enter($(tab));startHome();startChat();
   },()=>banner('Could not load. Check your internet and reload.'));
 }
 const say=t=>{$('authMsg').textContent=t};
@@ -636,7 +844,13 @@ const why=e=>({'auth/invalid-credential':'Wrong email or password.','auth/email-
   if(!window.firebase)return say('Could not reach the server. Check your internet and reload.');
   firebase.initializeApp(window.NN_CONFIG);
   const auth=firebase.auth(),fs=firebase.firestore();window.nnfs=fs;
-  const api={doc:p=>({set:v=>fs.doc(p).set(v),onSnapshot:(cb,err)=>fs.doc(p).onSnapshot({includeMetadataChanges:true},s=>cb({exists:s.exists,data:()=>s.data(),metadata:s.metadata}),err)}),
+  fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  /* Offline, a write is kept by Firestore and sent later, so do not wait for the server */
+  const sent=w=>{if(navigator.onLine)return w;w.catch(()=>toast('Something saved offline did not reach the server.'));return Promise.resolve()};
+  const F=()=>firebase.firestore.FieldValue;
+  const api={doc:p=>({set:v=>sent(fs.doc(p).set(v)),onSnapshot:(cb,err)=>fs.doc(p).onSnapshot({includeMetadataChanges:true},s=>cb({exists:s.exists,data:()=>s.data(),metadata:s.metadata}),err)}),
+    add:(p,base,entries,log)=>sent(fs.doc(p).set(Object.assign({},base,{entries:F().arrayUnion(...entries),log:F().arrayUnion(...log)}),{merge:true})),
+    update:(p,apply)=>fs.runTransaction(async t=>{const ref=fs.doc(p),snap=await t.get(ref),next=apply(snap.exists?snap.data():null);t.set(ref,next);return next}),
     collection:c=>({onSnapshot:(cb,err)=>fs.collection(c).onSnapshot({includeMetadataChanges:true},q=>cb({docs:q.docs,metadata:q.metadata}),err)})};
   const creds=()=>[$('email').value.trim(),$('pass').value];
   $('authForm').onsubmit=e=>{e.preventDefault();say('Signing in…');auth.signInWithEmailAndPassword(...creds()).catch(x=>say(why(x)))};
