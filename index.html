@@ -180,7 +180,7 @@ progress{height:8px}
 <div data-pane="activity" hidden><div class="card"><ul id="feed" class="stag"></ul></div></div>
 </main>
 
-<main class="screen" id="chat"><div id="msgs" aria-live="polite"></div><form id="chatForm"><input id="chatText" maxlength="500" placeholder="Message the group" autocomplete="off" aria-label="Message"><button class="main" id="send" disabled>Send</button></form></main>
+<main class="screen" id="chat"><button type="button" class="small" id="pushHint" style="flex:none;margin-bottom:8px" hidden>🔔 Turn on chat notifications</button><div id="msgs" aria-live="polite"></div><form id="chatForm"><input id="chatText" maxlength="500" placeholder="Message the group" autocomplete="off" aria-label="Message"><button class="main" id="send" disabled>Send</button></form></main>
 
 <main class="screen" id="news">
 <div class="tabwrap"><div class="tabs" id="newsTabs" role="tablist"><i></i></div><div class="tabs sub" id="subTabs" role="tablist"><i></i></div></div>
@@ -200,6 +200,7 @@ progress{height:8px}
 <h2>Tax pot</h2><div class="card"><label class="mute" for="taxPct" id="taxLabel">Set aside 25%</label><input id="taxPct" type="range" min="0" max="50" step="1" value="25" style="width:100%;padding:0" disabled><div id="taxOut"></div><label class="mute" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="taxUK" disabled>I pay UK tax (show UK dates)</label><div id="ukOut"></div></div>
 <h2>Saved</h2><div class="card"><ul id="saved"></ul></div>
 <h2>Private notes</h2><textarea id="notes" maxlength="20000" aria-label="Private notes" placeholder="Ideas, clients, plans…" disabled></textarea><div class="mute" id="noteMsg" role="status"></div>
+<h2>Notifications</h2><div class="card"><p class="mute" id="pushMsg" role="status" style="margin-top:0"></p><button type="button" class="main" id="pushBtn">Enable notifications</button></div>
 <h2>Profile</h2><div class="card"><form id="nameForm" class="row"><input id="name2" maxlength="30" placeholder="Display name" required><button class="small">Save name</button></form><button class="small" id="signOut" type="button" style="margin-top:10px">Sign out</button></div>
 </div></main>
 
@@ -228,6 +229,7 @@ progress{height:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="config.js"></script>
 <script>
 (()=>{
@@ -241,7 +243,7 @@ let rates={GBP:1},cur='GBP',wanted='GBP';
 const fmt=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c,currencyDisplay:'narrowSymbol'}).format(v)}catch(e){return c+' '+v.toFixed(2)}};
 let hide=false;
 const money=p=>hide?'•••':fmt(p/100*(rates[cur]||1),cur);
-const VERSION='1.6.1',DAY=864e5;
+const VERSION='1.7',DAY=864e5;
 const pct=(a,b)=>b>0?Math.round(Math.max(0,a)/b*100)+'%':'0%';
 const dayNum=d=>Math.floor(Date.parse(d+'T00:00:00Z')/DAY);
 const net=e=>e.amt-(e.exp||0);
@@ -419,7 +421,7 @@ function badge(){const seen=Number(store.get('nn-seen'))||0;const msgs=allMsgs()
   const n=tab==='chat'?0:msgs.filter(m=>m.i!==uid&&m.t>seen).length,b=$('nav').querySelector('.badge');b.hidden=!n;b.textContent=n>9?'9+':n}
 function chatWrite(change){return queue('chat',async()=>{const msgs=change(list(chats[uid]&&chats[uid].msgs)).slice(-150);await db.doc('chat/'+uid).set({msgs});chats[uid]={msgs};renderChat()}).catch(()=>{toast('Message not sent. Try again.');throw 0})}
 $('chatForm').onsubmit=e=>{e.preventDefault();const text=$('chatText').value.trim();if(!text||!db||!canWrite)return;if(!(me()&&me().name)){skipped=false;render();return}
-  $('chatText').value='';chatWrite(a=>a.concat({id:uidNew(),t:Date.now(),text})).then(()=>{$('msgs').scrollTop=$('msgs').scrollHeight},()=>{if(!$('chatText').value)$('chatText').value=text})};
+  $('chatText').value='';const msgId=uidNew();chatWrite(a=>a.concat({id:msgId,t:Date.now(),text})).then(()=>{$('msgs').scrollTop=$('msgs').scrollHeight;notifyChat(msgId)},()=>{if(!$('chatText').value)$('chatText').value=text})};
 
 /* ---------- entry sheet ---------- */
 function openSheet(e){if(!(me()&&me().name)){skipped=false;render();return}
@@ -516,7 +518,7 @@ function syncStatus(){const off=!navigator.onLine,ok=!off&&ready&&!pendingWrites
 addEventListener('online',syncStatus);addEventListener('offline',syncStatus);
 
 /* ---------- what's new ---------- */
-const NEWS_IN_VERSION=['Every currency now shows its full name.','Searchable currency list with full names, and blue menus to match the app.','New chart frame. Choose the time frame with the buttons above the chart.','Privacy mode: tap the eye to swap amounts for shares.','Quick add: type a payment like a message.','Log expenses and switch Ranks between revenue and net profit.','Rank by last 30 days, active weeks or growth. Quarters, badges and monthly winners.','Private tab: tax pot, UK dates, goal pace and saved links.','Offline saving and a sync dot at the top.'];
+const NEWS_IN_VERSION=['Chat notifications: turn them on in Private or at the top of Chat.','Every currency now shows its full name.','Searchable currency list with full names, and blue menus to match the app.','New chart frame. Choose the time frame with the buttons above the chart.','Privacy mode: tap the eye to swap amounts for shares.','Quick add: type a payment like a message.','Log expenses and switch Ranks between revenue and net profit.','Rank by last 30 days, active weeks or growth. Quarters, badges and monthly winners.','Private tab: tax pot, UK dates, goal pace and saved links.','Offline saving and a sync dot at the top.'];
 function whatsNew(){const close=el('button',{type:'button',className:'main',textContent:'Got it'}),v=el('div',{className:'viewer',style:'overflow:auto'},el('div',{className:'card guide',style:'margin:auto 0'},el('h2',{textContent:"What's new in v"+VERSION,style:'margin-top:0'}),el('ul',null,...NEWS_IN_VERSION.map(x=>el('li',{textContent:x})))),close);
   close.onclick=()=>{store.set('nn-version',VERSION);v.remove()};$('app').append(v)}
 
@@ -598,6 +600,39 @@ $('impForm').onsubmit=async ev=>{ev.preventDefault();if(!parsed)return;const rat
   catch(e){$('impPreview').textContent=e&&e.message==='image'?'That image could not be read. Use a screenshot.':'Import failed. Check your internet and the database rules.';$('impGo').disabled=false}};
 $('impCancel').onclick=closeSheet;
 
+/* ---------- chat notifications ---------- */
+const PUSH_KEY='BOnm4SV7UKfH1RADjPlZyQBlDKt6YbPUfZtDkiZDuw6cm9a9zlCy_oNmF4jfJ2bc_Wk_dIrdHOgCC2YGo5Psfvc'; /* public Web Push key from Firebase */
+const PUSH_SENDER='https://script.google.com/macros/s/AKfycbx-pCLi6KmLtlSHDw3cdN-KN9wEzwa908LYMfc8eZeWImuUL3mWvQAwBusN4tM4b-TdmQ/exec'; /* address of the sender script */
+const pushReady=()=>!!(PUSH_KEY&&PUSH_SENDER);
+const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!!(window.firebase&&firebase.messaging);
+const pushOn=()=>pushCan()&&Notification.permission==='granted'&&!!store.get('nn-push');
+function pushUI(){
+  const on=pushOn(),can=pushCan(),blocked=can&&Notification.permission==='denied';
+  $('pushMsg').textContent=!pushReady()?'Notifications are not set up yet.':!can?'This browser cannot receive notifications. On an iPhone, add the app to your home screen first, then open it from there.':blocked?'Notifications are blocked. Allow them for this app or site in your phone settings.':on?'On for this device. You will be told about new chat messages.':'Get told about new chat messages when the app is closed.';
+  $('pushBtn').hidden=!pushReady()||!can||blocked;$('pushBtn').textContent=on?'Turn off':'Enable notifications';
+  $('pushHint').hidden=!(pushReady()&&can&&!blocked&&!on&&db)}
+async function pushTokens(change){const ref=window.nnfs.doc('data/users/'+uid+'/push');
+  await window.nnfs.runTransaction(async t=>{const d=await t.get(ref);t.set(ref,{tokens:change(list(d.exists&&d.data().tokens)).slice(-5)})})}
+async function getPushToken(){const reg=await navigator.serviceWorker.ready;return firebase.messaging().getToken({vapidKey:PUSH_KEY,serviceWorkerRegistration:reg})}
+async function enablePush(){
+  if(!db||!pushReady()||!pushCan())return;
+  try{if(await Notification.requestPermission()!=='granted')return pushUI();
+    const token=await getPushToken();await pushTokens(a=>a.filter(x=>x!==token).concat(token));store.set('nn-push',token);toast('Notifications are on')}
+  catch(e){toast('Could not turn notifications on. Check your internet and try again.')}
+  pushUI()}
+async function disablePush(){
+  const token=store.get('nn-push');store.set('nn-push',null);
+  if(token&&db)await pushTokens(a=>a.filter(x=>x!==token)).catch(()=>{});
+  try{await firebase.messaging().deleteToken()}catch(e){}
+  pushUI()}
+$('pushBtn').onclick=()=>pushOn()?disablePush():enablePush();$('pushHint').onclick=enablePush;
+/* Phones change the address now and then, so save the current one at each start */
+async function refreshPush(){pushUI();if(!pushReady()||!pushOn())return;
+  try{const old=store.get('nn-push'),token=await getPushToken();await pushTokens(a=>a.filter(x=>x!==old&&x!==token).concat(token));store.set('nn-push',token)}catch(e){}}
+async function notifyChat(id){if(!pushReady()||!navigator.onLine)return;
+  try{const idToken=await firebase.auth().currentUser.getIdToken();
+    await fetch(PUSH_SENDER,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({idToken,id})})}catch(e){}}
+
 /* ---------- how to use ---------- */
 function openGuide(){
   viewing=null;$('pushName').textContent='How to use';
@@ -609,6 +644,7 @@ function openGuide(){
     card('Expenses and profit',['Put costs such as ads or API fees in Expenses, in the same currency as the income.','In Ranks, switch between Revenue (before expenses) and Net profit (after).','The income source list is how you tag where money came from.'],'ul'),
     card('Privacy mode',['Tap the eye at the top before you share your screen.','Amounts are hidden. Ranks show each person\'s share of the group total.','It only changes your screen. Chat messages and names stay visible.'],'ul'),
     card('Ranks and badges',['Rank by total, last 30 days, active weeks, or growth against the same days last month.','Pick a month or quarter to start a fresh race.','Badges: Top earner, Fastest climber (last 30 days against the 30 before), a streak of 3 or more weeks, £10k club, and months won.'],'ul'),
+    card('Chat notifications',['Open Private (or Chat) and tap Enable notifications, then Allow.','Do this once on each phone or computer. Turn it off again in Private.','iPhone: first add the app to your home screen from the Safari share button, then open it from that icon. It needs iOS 16.4 or later.','Messages sent while offline do not send an alert.'],'ul'),
     card('Offline and sync',['The dot under the title is green when synced, amber while syncing and red when offline.','Offline, you can add income, notes and goals. They send when you reconnect.','Editing and deleting entries need internet, so one device cannot overwrite another.'],'ul'),
     card('Import Exness trades (on a phone)',['In a browser, sign in to your Exness Personal Area.','Open History of orders, choose closed orders and the period, then tap Download CSV.','Here, tap +, then "Import history", and choose that file.','Check the preview and the rate (how many pounds 1 unit is worth).','Add a screenshot showing the account and history, then tap Import.']),
     card('Import from MT5 (needs a computer)',['In MetaTrader 5 on a computer, open the History tab.','Right-click, choose Report, then HTML.','Send the file to your phone and import it the same way. The phone app\'s PDF report will not work.']),
@@ -836,7 +872,7 @@ function startApp(){
     if(q.metadata&&q.metadata.fromCache&&!q.docs.length)return;
     pendingWrites=!!(q.metadata&&q.metadata.hasPendingWrites);fromCache=!!(q.metadata&&q.metadata.fromCache);
     const next={};for(const doc of q.docs)next[doc.id]=doc.data();
-    members=next;const first=!ready;ready=true;banner('');render();syncStatus();if(first)enter($(tab));startHome();startChat();
+    members=next;const first=!ready;ready=true;banner('');render();syncStatus();if(first)enter($(tab));startHome();startChat();if(first)refreshPush();
   },()=>banner('Could not load. Check your internet and reload.'));
 }
 const say=t=>{$('authMsg').textContent=t};
@@ -859,7 +895,7 @@ const why=e=>({'auth/invalid-credential':'Wrong email or password.','auth/email-
   $('signUp').onclick=()=>{if(!$('authForm').reportValidity())return;say('Creating account…');auth.createUserWithEmailAndPassword(...creds()).catch(x=>say(why(x)))};
   $('reset').onclick=()=>{const m=$('email').value.trim();if(!m)return say('Type your email first.');auth.sendPasswordResetEmail(m).then(()=>say('Check your email (and spam) for a reset link.'),x=>say(why(x)))};
   $('codeForm').onsubmit=e=>{e.preventDefault();say('Checking…');fs.doc('invites/'+uid).set({code:$('code').value.trim()}).then(()=>{db=api;startApp()},()=>say('That code did not work.'))};
-  $('signOut').onclick=()=>auth.signOut().then(()=>location.reload());
+  $('signOut').onclick=async()=>{if(store.get('nn-push'))await disablePush();await auth.signOut();location.reload()};
   auth.onAuthStateChanged(async u=>{
     if(!u){say('Sign in, or create an account.');$('authForm').hidden=false;return}
     uid=u.uid;$('authForm').hidden=true;say('Loading…');
